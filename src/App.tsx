@@ -1,0 +1,668 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Download } from 'lucide-react';
+import { ScenarioManifest, ScenarioStep } from './engine/dsl';
+import { compileManifest } from './engine/compiler';
+import {
+  PRESET_01_MINUS_BRACKET,
+  SCRIPT_LIBRARY,
+  ScriptLibraryItem,
+} from './engine/presets';
+import {
+  SpeechSegment,
+  alignStepsToAudio,
+  buildTimestampsJson,
+  computeWaveformPeaks,
+  detectSpeechSegments,
+  generateGuideWaveformPeaks,
+} from './engine/alignment';
+import { triggerFileDownload } from './engine/exporter';
+import { TimelinePanel } from './components/TimelinePanel';
+import { CanvasPreview } from './components/CanvasPreview';
+import { InspectorPanel } from './components/InspectorPanel';
+import { ScriptLibraryView } from './components/ScriptLibraryView';
+import { AiDirectorView } from './components/AiDirectorView';
+import { DslInspectorView } from './components/DslInspectorView';
+import { ExportModal } from './components/ExportModal';
+
+type WorkspaceTab = 'studio' | 'library' | 'director' | 'dsl';
+
+const STORAGE_KEY = 'mathmotion_studio_active_manifest_v1';
+
+declare global {
+  interface Window {
+    __MATHMOTION_SEEK__?: (timeSec: number) => void;
+    __MATHMOTION_LOAD__?: (manifest: ScenarioManifest) => void;
+  }
+}
+
+function loadInitialManifest(): ScenarioManifest {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved) as ScenarioManifest;
+      if (parsed && parsed.id && Array.isArray(parsed.steps) && parsed.steps.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return PRESET_01_MINUS_BRACKET;
+}
+
+async function fileToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const comma = res.indexOf(',');
+      resolve(comma >= 0 ? res.slice(comma + 1) : res);
+    };
+    reader.onerror = () => reject(new Error('Не удалось прочитать аудиофайл'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('studio');
+  const [manifest, setManifest] = useState<ScenarioManifest>(loadInitialManifest);
+  const [selectedStepId, setSelectedStepId] = useState<string>(
+    () => loadInitialManifest().steps[0]?.id ?? 's1'
+  );
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [showReferenceCompare, setShowReferenceCompare] = useState<boolean>(false);
+  const [isExportOpen, setIsExportOpen] = useState<boolean>(false);
+
+  // Audio state (real decoded PCM waveform + VAD segments + uploaded blob)
+  const [audioObjectUrl, setAudioObjectUrl] = useState<string | null>(null);
+  const [audioFileName, setAudioFileName] = useState<string | null>(null);
+  const [uploadedAudioBlob, setUploadedAudioBlob] = useState<Blob | null>(null);
+  const [decodedDuration, setDecodedDuration] = useState<number | null>(null);
+  const [realWaveformPeaks, setRealWaveformPeaks] = useState<number[] | null>(null);
+  const [speechSegments, setSpeechSegments] = useState<SpeechSegment[]>([]);
+  const [isAligningAi, setIsAligningAi] = useState<boolean>(false);
+  const [alignMessage, setAlignMessage] = useState<string | null>(null);
+
+  // Director prefill state when jumping from Script Library
+  const [directorSeed, setDirectorSeed] = useState<{
+    expression: string;
+    script: string;
+    title: string;
+  }>({
+    expression: manifest.baseExpression,
+    script: manifest.script,
+    title: manifest.title,
+  });
+
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastTickRef = useRef<number>(0);
+
+  // Compile L3 -> L2 -> L1 deterministically
+  const timeline = useMemo(() => compileManifest(manifest), [manifest]);
+
+  // Persist manifest changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(manifest));
+    } catch {
+      // Quota or private mode
+    }
+  }, [manifest]);
+
+  // Effective audio URL: uploaded audio takes precedence over preset audioUrl
+  const effectiveAudioUrl = audioObjectUrl ?? manifest.audioUrl ?? null;
+
+  // Decode audio waveform & VAD segments whenever effectiveAudioUrl changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!effectiveAudioUrl) {
+      setRealWaveformPeaks(null);
+      setSpeechSegments([]);
+      setDecodedDuration(null);
+      return;
+    }
+
+    (async () => {
+      try {
+        const resp = await fetch(effectiveAudioUrl);
+        if (!resp.ok || cancelled) return;
+        const arrayBuf = await resp.arrayBuffer();
+        if (cancelled) return;
+
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        const audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
+        await ctx.close();
+        if (cancelled) return;
+
+        const mono = audioBuffer.getChannelData(0);
+        const peaks = computeWaveformPeaks(mono, 210);
+        const segments = detectSpeechSegments(mono, audioBuffer.sampleRate);
+
+        setRealWaveformPeaks(peaks);
+        setSpeechSegments(segments);
+        setDecodedDuration(audioBuffer.duration);
+      } catch {
+        // Fallback gracefully to synthetic guide waveform
+        if (!cancelled) {
+          setRealWaveformPeaks(null);
+          setSpeechSegments([]);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveAudioUrl]);
+
+  const waveformPeaks = useMemo(() => {
+    if (realWaveformPeaks && realWaveformPeaks.length > 0) return realWaveformPeaks;
+    return generateGuideWaveformPeaks(manifest.steps, 210);
+  }, [realWaveformPeaks, manifest.steps]);
+
+  // Keep selectedStepId valid when switching projects
+  useEffect(() => {
+    if (!manifest.steps.some((s) => s.id === selectedStepId)) {
+      setSelectedStepId(manifest.steps[0]?.id ?? '');
+    }
+  }, [manifest.steps, selectedStepId]);
+
+  // Sync mute on audio element
+  useEffect(() => {
+    if (audioElRef.current) {
+      audioElRef.current.muted = isMuted;
+    }
+  }, [isMuted]);
+
+  // Seek helper syncing both time state and <audio> element
+  const handleSeek = useCallback(
+    (timeSec: number) => {
+      const clamped = Math.max(0, Math.min(timeline.duration, timeSec));
+      setCurrentTime(clamped);
+      if (audioElRef.current && effectiveAudioUrl) {
+        try {
+          audioElRef.current.currentTime = clamped;
+        } catch {
+          // Audio metadata may still be loading
+        }
+      }
+      const matched = timeline.manifest.steps.find(
+        (s) => clamped >= s.startTime && clamped < s.endTime
+      );
+      if (matched) {
+        setSelectedStepId(matched.id);
+      }
+    },
+    [timeline.duration, timeline.manifest.steps, effectiveAudioUrl]
+  );
+
+  // Playback loop (audio-locked when real audio plays, otherwise rAF wall clock)
+  useEffect(() => {
+    if (!isPlaying) {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (audioElRef.current && !audioElRef.current.paused) {
+        audioElRef.current.pause();
+      }
+      return;
+    }
+
+    const audio = audioElRef.current;
+    if (audio && effectiveAudioUrl) {
+      audio.currentTime = currentTime >= timeline.duration - 0.05 ? 0 : currentTime;
+      audio.play().catch(() => {});
+    }
+
+    lastTickRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const dt = (now - lastTickRef.current) / 1000;
+      lastTickRef.current = now;
+
+      let nextTime = 0;
+      if (audio && effectiveAudioUrl && !audio.paused && !Number.isNaN(audio.currentTime)) {
+        nextTime = audio.currentTime;
+      } else {
+        setCurrentTime((prev) => {
+          const advanced = prev + Math.min(0.1, dt);
+          if (advanced >= timeline.duration) {
+            setIsPlaying(false);
+            return timeline.duration;
+          }
+          return advanced;
+        });
+        rafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (nextTime >= timeline.duration) {
+        setCurrentTime(timeline.duration);
+        setIsPlaying(false);
+        return;
+      }
+      setCurrentTime(nextTime);
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, effectiveAudioUrl, timeline.duration]);
+
+  // Expose headless hooks for Stage 5 kaggle/shorts.py Playwright rendering
+  useEffect(() => {
+    window.__MATHMOTION_SEEK__ = (t: number) => {
+      setIsPlaying(false);
+      handleSeek(t);
+    };
+    window.__MATHMOTION_LOAD__ = (m: ScenarioManifest) => {
+      setIsPlaying(false);
+      setManifest(m);
+      setSelectedStepId(m.steps[0]?.id ?? '');
+      setCurrentTime(0);
+    };
+    return () => {
+      delete window.__MATHMOTION_SEEK__;
+      delete window.__MATHMOTION_LOAD__;
+    };
+  }, [handleSeek]);
+
+  // Keyboard shortcuts (Space play/pause, Left/Right seek)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (activeTab !== 'studio' || isExportOpen) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setIsPlaying((p) => !p);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        handleSeek(currentTime - 0.5);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        handleSeek(currentTime + 0.5);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, isExportOpen, currentTime, handleSeek]);
+
+  const handleTogglePlay = () => {
+    if (currentTime >= timeline.duration - 0.05) {
+      handleSeek(0);
+    }
+    setIsPlaying((p) => !p);
+  };
+
+  const handleSelectPreset = (id: string) => {
+    const found = SCRIPT_LIBRARY.find((item) => item.manifest.id === id);
+    if (!found) return;
+    setIsPlaying(false);
+    setAudioObjectUrl(null);
+    setAudioFileName(null);
+    setUploadedAudioBlob(null);
+    setAlignMessage(null);
+    setShowReferenceCompare(false);
+    setManifest(found.manifest);
+    setSelectedStepId(found.manifest.steps[0]?.id ?? '');
+    setCurrentTime(0);
+  };
+
+  const handleSelectStep = (stepId: string, seek = true) => {
+    setSelectedStepId(stepId);
+    if (seek) {
+      const target = manifest.steps.find((s) => s.id === stepId);
+      if (target) {
+        setIsPlaying(false);
+        // Jump slightly into the step so entrance animations have settled for editing
+        const offset = Math.min(0.45, (target.endTime - target.startTime) * 0.35);
+        handleSeek(target.startTime + offset);
+      }
+    }
+  };
+
+  const handleMoveBoundary = (boundaryIndex: number, newTimeSec: number) => {
+    setManifest((prev) => {
+      const steps = [...prev.steps];
+      const left = steps[boundaryIndex];
+      const right = steps[boundaryIndex + 1];
+      if (!left || !right) return prev;
+      const minT = left.startTime + 0.4;
+      const maxT = right.endTime - 0.4;
+      const clamped = Number(Math.max(minT, Math.min(maxT, newTimeSec)).toFixed(2));
+      steps[boundaryIndex] = { ...left, endTime: clamped };
+      steps[boundaryIndex + 1] = { ...right, startTime: clamped };
+      return { ...prev, steps };
+    });
+  };
+
+  const handleUpdateStep = (stepId: string, patch: Partial<ScenarioStep>) => {
+    setManifest((prev) => ({
+      ...prev,
+      steps: prev.steps.map((s) => (s.id === stepId ? { ...s, ...patch } : s)),
+    }));
+  };
+
+  const handleAddStep = () => {
+    setManifest((prev) => {
+      const last = prev.steps[prev.steps.length - 1];
+      const start = last ? last.endTime : 0;
+      const newStep: ScenarioStep = {
+        id: `s_${Date.now().toString(36)}`,
+        startTime: Number(start.toFixed(1)),
+        endTime: Number((start + 3.0).toFixed(1)),
+        triggerWord: 'новый шаг',
+        headlineWhite: 'НОВЫЙ',
+        headlineAccent: 'ШАГ',
+        accentMode: 'lime',
+        action: 'drop_term',
+        cards: last?.cards ? last.cards.map((c) => ({ ...c })) : [],
+        transitionStyle: 'fade',
+        caption: 'Пояснение к шагу.',
+      };
+      setSelectedStepId(newStep.id);
+      return { ...prev, steps: [...prev.steps, newStep] };
+    });
+  };
+
+  const handleDeleteStep = (stepId: string) => {
+    setManifest((prev) => {
+      if (prev.steps.length <= 1) return prev;
+      const next = prev.steps.filter((s) => s.id !== stepId);
+      setSelectedStepId(next[0].id);
+      return { ...prev, steps: next };
+    });
+  };
+
+  const handleUploadAudio = (file: File) => {
+    if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    const url = URL.createObjectURL(file);
+    setIsPlaying(false);
+    setAudioObjectUrl(url);
+    setAudioFileName(file.name);
+    setUploadedAudioBlob(file);
+    setCurrentTime(0);
+    setAlignMessage(`Дорожка «${file.name}» загружена. Нажмите «Выровнять VAD» или «ИИ-таймкоды».`);
+  };
+
+  const handleRunVadAlign = () => {
+    const targetDur = decodedDuration ?? timeline.duration;
+    const aligned = alignStepsToAudio(manifest.steps, targetDur, speechSegments);
+    setManifest((prev) => ({ ...prev, steps: aligned }));
+    setAlignMessage(
+      speechSegments.length > 0
+        ? `Выровнено по ${speechSegments.length} речевым сегментам VAD (${targetDur.toFixed(1)}с).`
+        : `Таймкоды распределены пропорционально фразам (${targetDur.toFixed(1)}с).`
+    );
+  };
+
+  const handleRunAiAlign = async () => {
+    setIsAligningAi(true);
+    setAlignMessage('Отправляем аудиодорожку в Gemini Transcribe для выравнивания...');
+    try {
+      let blobToUse = uploadedAudioBlob;
+      if (!blobToUse && effectiveAudioUrl) {
+        const resp = await fetch(effectiveAudioUrl);
+        if (!resp.ok) throw new Error('Не удалось прочитать текущее аудио.');
+        blobToUse = await resp.blob();
+      }
+      if (!blobToUse) {
+        throw new Error('Сначала загрузите аудиофайл (.wav / .mp3) или выберите проект с озвучкой.');
+      }
+
+      const audioBase64 = await fileToBase64(blobToUse);
+      const resp = await fetch('/api/audio/align', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audioBase64,
+          mimeType: blobToUse.type || 'audio/wav',
+          durationSec: decodedDuration ?? timeline.duration,
+          steps: manifest.steps.map((s) => ({
+            id: s.id,
+            triggerWord: s.triggerWord,
+            caption: `${s.caption} ${s.captionAccent ?? ''}`.trim(),
+          })),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `Ошибка сервера (${resp.status})`);
+
+      const timings: Array<{ id: string; startTime: number; endTime: number }> =
+        data.timings ?? [];
+      if (timings.length > 0) {
+        const map = new Map(timings.map((t) => [t.id, t]));
+        setManifest((prev) => ({
+          ...prev,
+          steps: prev.steps.map((s) => {
+            const match = map.get(s.id);
+            return match && match.endTime > match.startTime
+              ? {
+                  ...s,
+                  startTime: Number(match.startTime.toFixed(2)),
+                  endTime: Number(match.endTime.toFixed(2)),
+                }
+              : s;
+          }),
+        }));
+        setAlignMessage('Таймкоды синхронизированы по расшифровке голоса.');
+      } else {
+        setAlignMessage('ИИ вернул пустой список таймкодов — попробуйте VAD.');
+      }
+    } catch (err) {
+      setAlignMessage(
+        err instanceof Error ? err.message : 'Не удалось выполнить ИИ-выравнивание.'
+      );
+    } finally {
+      setIsAligningAi(false);
+    }
+  };
+
+  const handleExportTimestamps = () => {
+    const payload = buildTimestampsJson(manifest.steps);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    triggerFileDownload(blob, `${manifest.id}_timestamps.json`);
+  };
+
+  const handleOpenLibraryItem = (item: ScriptLibraryItem) => {
+    handleSelectPreset(item.manifest.id);
+    setActiveTab('studio');
+  };
+
+  const handleSendLibraryToDirector = (item: ScriptLibraryItem) => {
+    setDirectorSeed({
+      expression: item.expression,
+      script: item.manifest.script,
+      title: item.title,
+    });
+    setActiveTab('director');
+  };
+
+  const handleApplyNewManifest = (nextManifest: ScenarioManifest) => {
+    setIsPlaying(false);
+    setManifest(nextManifest);
+    setSelectedStepId(nextManifest.steps[0]?.id ?? '');
+    setCurrentTime(0);
+    setActiveTab('studio');
+  };
+
+  const selectedStepIndex = Math.max(
+    0,
+    manifest.steps.findIndex((s) => s.id === selectedStepId)
+  );
+  const selectedStep = manifest.steps[selectedStepIndex] ?? manifest.steps[0] ?? null;
+
+  const navItems: Array<{ id: WorkspaceTab; label: string }> = [
+    { id: 'studio', label: 'Студия' },
+    { id: 'library', label: 'Сценарии' },
+    { id: 'director', label: 'ИИ-Режиссёр' },
+    { id: 'dsl', label: 'DSL и JSON' },
+  ];
+
+  return (
+    <div className="h-screen w-screen flex flex-col bg-[#0B0C10] text-[#E6E8EE] overflow-hidden">
+      {/* Hidden synced audio player */}
+      {effectiveAudioUrl && (
+        <audio ref={audioElRef} src={effectiveAudioUrl} preload="auto" />
+      )}
+
+      {/* Top Bar Contract: Strict 3 zones, gap-8, single-line controls */}
+      <header className="h-14 px-6 border-b border-[#1E222E] bg-[#0F1117] flex items-center justify-between gap-8 shrink-0">
+        {/* Zone 1: Single-element Brand Wordmark */}
+        <a
+          href="#studio"
+          onClick={(e) => {
+            e.preventDefault();
+            setActiveTab('studio');
+          }}
+          className="text-[15px] font-bold tracking-tight text-[#F5F7FA] whitespace-nowrap shrink-0"
+        >
+          MathMotion Studio
+        </a>
+
+        {/* Zone 2: 4 Clean Single-Line Nav Links */}
+        <nav aria-label="Разделы студии" className="flex items-center gap-6 overflow-x-auto">
+          {navItems.map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative h-14 px-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'text-[#F5F7FA]'
+                    : 'text-[#8B93A7] hover:text-[#D6DBE7]'
+                }`}
+              >
+                {item.label}
+                {active && (
+                  <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#D4F32A]" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: 1 Primary CTA Action */}
+        <div className="flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsExportOpen(true)}
+            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold bg-[#D4F32A] hover:bg-[#c5e41f] text-[#0B0C10] rounded-md transition-colors whitespace-nowrap shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Экспорт MP4
+          </button>
+        </div>
+      </header>
+
+      {/* Main Workspace Viewport */}
+      <main className="flex-1 min-h-0 flex overflow-hidden">
+        {activeTab === 'studio' && (
+          <div className="w-full h-full min-h-0 grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)_350px] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
+            <TimelinePanel
+              manifest={manifest}
+              library={SCRIPT_LIBRARY}
+              currentTime={currentTime}
+              duration={timeline.duration}
+              selectedStepId={selectedStep?.id ?? ''}
+              waveformPeaks={waveformPeaks}
+              hasRealAudio={Boolean(realWaveformPeaks)}
+              audioFileName={audioFileName}
+              isAligningAi={isAligningAi}
+              alignMessage={alignMessage}
+              onSelectPreset={handleSelectPreset}
+              onSelectStep={handleSelectStep}
+              onSeek={handleSeek}
+              onMoveBoundary={handleMoveBoundary}
+              onUploadAudio={handleUploadAudio}
+              onRunVadAlign={handleRunVadAlign}
+              onRunAiAlign={handleRunAiAlign}
+              onExportTimestamps={handleExportTimestamps}
+              onAddStep={handleAddStep}
+            />
+
+            <CanvasPreview
+              timeline={timeline}
+              currentTime={currentTime}
+              isPlaying={isPlaying}
+              isMuted={isMuted}
+              showReferenceCompare={showReferenceCompare}
+              hasReferenceVideo={Boolean(manifest.referenceVideoUrl)}
+              referenceVideoUrl={manifest.referenceVideoUrl}
+              onTogglePlay={handleTogglePlay}
+              onSeek={handleSeek}
+              onToggleMute={() => setIsMuted((m) => !m)}
+              onToggleReferenceCompare={() => setShowReferenceCompare((v) => !v)}
+            />
+
+            <InspectorPanel
+              step={selectedStep}
+              stepIndex={selectedStepIndex}
+              totalSteps={manifest.steps.length}
+              baseExpression={manifest.baseExpression}
+              validationIssues={timeline.validationIssues}
+              onChangeBaseExpression={(expr) =>
+                setManifest((prev) => ({ ...prev, baseExpression: expr }))
+              }
+              onUpdateStep={handleUpdateStep}
+              onDeleteStep={handleDeleteStep}
+            />
+          </div>
+        )}
+
+        {activeTab === 'library' && (
+          <ScriptLibraryView
+            library={SCRIPT_LIBRARY}
+            activeManifestId={manifest.id}
+            onOpenInStudio={handleOpenLibraryItem}
+            onSendToDirector={handleSendLibraryToDirector}
+          />
+        )}
+
+        {activeTab === 'director' && (
+          <AiDirectorView
+            key={`${directorSeed.title}_${directorSeed.expression}`}
+            initialExpression={directorSeed.expression}
+            initialScript={directorSeed.script}
+            initialTitle={directorSeed.title}
+            library={SCRIPT_LIBRARY}
+            onApplyManifest={handleApplyNewManifest}
+          />
+        )}
+
+        {activeTab === 'dsl' && (
+          <DslInspectorView
+            timeline={timeline}
+            onApplyManifest={handleApplyNewManifest}
+          />
+        )}
+      </main>
+
+      {/* Stage 5 Export Modal */}
+      <ExportModal
+        isOpen={isExportOpen}
+        timeline={timeline}
+        onClose={() => setIsExportOpen(false)}
+      />
+    </div>
+  );
+}

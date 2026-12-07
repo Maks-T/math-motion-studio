@@ -1,0 +1,6 @@
+{
+  "name": "MathMotion Studio",
+  "description": "Генеративная студия коротких математических видеороликов 9:16 с L1/L2/L3 компилятором анимаций, синхронизацией по голосу, ИИ-режиссёром и экспортом MP4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
