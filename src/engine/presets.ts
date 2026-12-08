@@ -1,4 +1,6 @@
 import { ScenarioManifest } from './dsl';
+import { PRESET_04_PLUS_BRACKET } from './preset04';
+import { PRESET_05_DISTRIBUTE } from './preset05';
 
 export interface ScriptLibraryItem {
   code: string;
@@ -710,121 +712,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Плюс перед скобкой',
     expression: '(2a + 3b) + (a - b)',
     topic: 'Приведение подобных',
-    durationSec: 28.0,
-    hasReferenceVideo: false,
-    manifest: {
-      id: '04-plus-pered-skobkoy',
-      title: 'ПЛЮС ПЕРЕД СКОБКОЙ',
-      category: 'АЛГЕБРА',
-      baseExpression: '(2a + 3b) + (a - b)',
-      script: `Здесь две скобки, а менять знаки вообще не придётся.
-
-В первой скобке два а плюс три бэ. К ним прибавляем вторую скобку. В ней а минус бэ.
-
-Между скобками плюс. Убираем скобки и сохраняем все знаки. Даже последний минус перед бэ.
-
-Теперь соберём одинаковые буквы.
-
-Два а и ещё одно а. Вместе три а.
-
-А вот к трём бэ подходит минус бэ. Это значит, что одно бэ нужно вычесть. Остаётся два бэ.
-
-Получаем три а плюс два бэ.
-
-Дальше складывать нечего. У первого слагаемого буква а, у второго — бэ.`,
-      steps: [
-        {
-          id: 'p1',
-          startTime: 0,
-          endTime: 5.5,
-          triggerWord: 'менять знаки вообще не придётся',
-          headlineWhite: 'ПЛЮС ПЕРЕД',
-          headlineAccent: 'СКОБКОЙ',
-          accentMode: 'lime',
-          action: 'highlight_sign',
-          target: 'minus_bracket',
-          annotationText: 'сохраняет знаки',
-          transitionStyle: 'fade',
-          caption: 'Между скобками стоит плюс.',
-          captionAccent: 'Знаки внутри не меняются.',
-        },
-        {
-          id: 'p2',
-          startTime: 5.5,
-          endTime: 11.0,
-          triggerWord: 'убираем скобки',
-          headlineWhite: 'УБИРАЕМ',
-          headlineAccent: 'СКОБКИ',
-          accentMode: 'lime',
-          action: 'drop_term',
-          cards: [
-            { id: 'c2a', text: '2a', color: 'purple' },
-            { id: 'c3b', text: '+ 3b', color: 'orange' },
-            { id: 'ca', text: '+ a', color: 'purple' },
-            { id: 'cb', text: '− b', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Сохраняем все знаки,',
-          captionAccent: 'включая минус перед b.',
-        },
-        {
-          id: 'p3',
-          startTime: 11.0,
-          endTime: 17.0,
-          triggerWord: 'соберём одинаковые буквы',
-          headlineWhite: 'ГРУППИРУЕМ',
-          headlineAccent: 'ПОДОБНЫЕ',
-          accentMode: 'lime',
-          action: 'group_terms',
-          terms: ['2a', '+a'],
-          cards: [
-            { id: 'c2a', text: '2a', color: 'purple' },
-            { id: 'ca', text: '+ a', color: 'purple' },
-            { id: 'c3b', text: '+ 3b', color: 'orange' },
-            { id: 'cb', text: '− b', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Собираем a к a,',
-          captionAccent: 'а b к b вместе со знаками.',
-        },
-        {
-          id: 'p4',
-          startTime: 17.0,
-          endTime: 22.5,
-          triggerWord: 'вместе три а',
-          headlineWhite: 'СКЛАДЫВАЕМ',
-          headlineAccent: 'КОЭФФИЦИЕНТЫ',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          cards: [
-            { id: 'c3a', text: '3a', color: 'purple' },
-            { id: 'c2b', text: '+ 2b', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: '2a + a = 3a  ·  3b − b = 2b',
-          captionAccent: 'Дальше складывать нечего.',
-        },
-        {
-          id: 'p5',
-          startTime: 22.5,
-          endTime: 28.0,
-          triggerWord: 'три а плюс два бэ',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          cards: [
-            { id: 'c3a', text: '3a', color: 'purple' },
-            { id: 'c2b', text: '+ 2b', color: 'orange' },
-          ],
-          transitionStyle: 'fade',
-          caption: 'Плюс перед скобкой просто',
-          captionAccent: 'убирает скобки без смены знаков.',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    durationSec: 39.4,
+    hasReferenceVideo: true,
+    manifest: PRESET_04_PLUS_BRACKET,
   },
   {
     code: '05',
@@ -832,126 +722,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Умножение на скобку со знаком',
     expression: '-6(2t - 3) + 5(t + 7)',
     topic: 'Распределительный закон',
-    durationSec: 34.0,
-    hasReferenceVideo: false,
-    manifest: {
-      id: '05-umnozhenie-na-skobku-so-znakom',
-      title: 'УМНОЖЕНИЕ НА СКОБКУ',
-      category: 'АЛГЕБРА',
-      baseExpression: '-6(2t - 3) + 5(t + 7)',
-      script: `Здесь легко получить минус восемнадцать. Следи за тройкой, и увидишь, почему на самом деле получится плюс.
-
-Перед первой скобкой стоит минус шесть. Внутри — два тэ минус три.
-
-Умножаем минус шесть на два тэ. Получаем минус двенадцать тэ.
-
-Теперь умножаем минус шесть на минус три. Вот они, два минуса! Получаем плюс восемнадцать.
-
-Переходим ко второй скобке. Пять умножаем на каждое слагаемое внутри. На тэ — получаем пять тэ. На семь — тридцать пять.
-
-Собираем слагаемые с буквой тэ. Минус двенадцать плюс пять — минус семь. Значит, минус семь тэ.
-
-И складываем числа. Восемнадцать плюс тридцать пять — пятьдесят три.
-
-Ответ — минус семь тэ плюс пятьдесят три.`,
-      steps: [
-        {
-          id: 'u1',
-          startTime: 0,
-          endTime: 5.5,
-          triggerWord: 'легко получить минус восемнадцать',
-          headlineWhite: 'ЧАСТАЯ',
-          headlineAccent: 'ОШИБКА',
-          accentMode: 'coral',
-          action: 'show_wrong_branch',
-          wrongExpression: '-12t - 18',
-          crossAt: 'last_minus',
-          transitionStyle: 'pop',
-          caption: 'Следи за знаком у тройки:',
-          captionAccent: 'здесь умножаются два минуса.',
-        },
-        {
-          id: 'u2',
-          startTime: 5.5,
-          endTime: 12.0,
-          triggerWord: 'умножаем минус шесть на два тэ',
-          headlineWhite: 'ПЕРВАЯ',
-          headlineAccent: 'СКОБКА',
-          accentMode: 'lime',
-          action: 'show_distribution_arcs',
-          topExpressionOverride: '-6·(2t - 3)',
-          subEquation: '(−6) × (2t)  и  (−6) × (−3)',
-          cards: [
-            { id: 'c12t', text: '− 12t', color: 'purple' },
-            { id: 'c18', text: '+ 18', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: '−6 · 2t = −12t',
-          captionAccent: '−6 · (−3) = +18',
-          captionAccentColored: true,
-        },
-        {
-          id: 'u3',
-          startTime: 12.0,
-          endTime: 19.0,
-          triggerWord: 'переходим ко второй скобке',
-          headlineWhite: 'ВТОРАЯ',
-          headlineAccent: 'СКОБКА',
-          accentMode: 'lime',
-          action: 'drop_term',
-          topExpressionOverride: '-6(2t - 3) + 5(t + 7)',
-          cards: [
-            { id: 'c12t', text: '− 12t', color: 'purple' },
-            { id: 'c18', text: '+ 18', color: 'orange' },
-            { id: 'c5t', text: '+ 5t', color: 'purple' },
-            { id: 'c35', text: '+ 35', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: '5 · t = +5t,  5 · 7 = +35.',
-          captionAccent: 'Все четыре слагаемых раскрыты.',
-        },
-        {
-          id: 'u4',
-          startTime: 19.0,
-          endTime: 26.5,
-          triggerWord: 'собираем слагаемые с буквой тэ',
-          headlineWhite: 'ГРУППИРУЕМ',
-          headlineAccent: 'ПОДОБНЫЕ',
-          accentMode: 'lime',
-          action: 'group_terms',
-          terms: ['-12t', '+5t'],
-          cards: [
-            { id: 'c12t', text: '− 12t', color: 'purple' },
-            { id: 'c5t', text: '+ 5t', color: 'purple' },
-            { id: 'c18', text: '+ 18', color: 'orange' },
-            { id: 'c35', text: '+ 35', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: '−12t + 5t = −7t',
-          captionAccent: '18 + 35 = 53',
-          captionAccentColored: true,
-        },
-        {
-          id: 'u5',
-          startTime: 26.5,
-          endTime: 34.0,
-          triggerWord: 'минус семь тэ плюс пятьдесят три',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          cards: [
-            { id: 'c7t', text: '− 7t', color: 'purple' },
-            { id: 'c53', text: '+ 53', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Два минуса при умножении',
-          captionAccent: 'всегда дают плюс.',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    durationSec: 45.3,
+    hasReferenceVideo: true,
+    manifest: PRESET_05_DISTRIBUTE,
   },
   {
     code: '06',

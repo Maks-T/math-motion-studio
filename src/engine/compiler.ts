@@ -278,16 +278,16 @@ export function computeCardSlots(
 ): SlotRect[] {
   if (cards.length === 0) return [];
 
-  const cardHeight = cards.length >= 4 ? 148 : 172;
+  const cardHeight = cards.length >= 4 ? 172 : 204;
   const gap = cards.length >= 4 ? 22 : 30;
 
   const widths = cards.map((card) => {
     const cleanLen = card.text.replace(/\s+/g, '').length;
-    if (cleanLen <= 1) return 158;
-    if (cleanLen === 2) return 208;
-    if (cleanLen === 3) return 256;
-    if (cleanLen === 4) return 288;
-    return Math.min(340, 128 + cleanLen * 38);
+    if (cleanLen <= 1) return 190;
+    if (cleanLen === 2) return 250;
+    if (cleanLen === 3) return 312;
+    if (cleanLen === 4) return 350;
+    return Math.min(420, 150 + cleanLen * 46);
   });
 
   const totalWidth =

@@ -173,8 +173,8 @@ function drawBaseExpression(
   ctx.save();
 
   // Compute adaptive font size so long expressions never clip horizontally
-  let fontSize = 114;
-  const maxWidth = width - 110;
+  let fontSize = 158;
+  const maxWidth = width - 90;
 
   const measureTokens = (size: number) => {
     const widths: number[] = [];
@@ -396,9 +396,9 @@ function drawCards(ctx: CanvasRenderingContext2D, cards: EvaluatedCard[]) {
     ctx.shadowOffsetY = 0;
 
     // Fit card label font cleanly inside card width
-    let fontSize = 86;
+    let fontSize = 122;
     ctx.font = `800 ${fontSize}px ${FONT_DISPLAY}`;
-    while (ctx.measureText(card.text).width > w - 36 && fontSize > 44) {
+    while (ctx.measureText(card.text).width > w - 40 && fontSize > 52) {
       fontSize -= 4;
       ctx.font = `800 ${fontSize}px ${FONT_DISPLAY}`;
     }
