@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Wand2, Sparkles, Plus, Download, AudioLines } from 'lucide-react';
-import { ScenarioManifest, ScenarioStep } from '../engine/dsl';
+import { ScenarioManifest, ScenarioStep, SubjectId, SubjectTheme } from '../engine/dsl';
 import { ScriptLibraryItem } from '../engine/presets';
 
 interface TimelinePanelProps {
   manifest: ScenarioManifest;
+  theme: SubjectTheme;
   library: ScriptLibraryItem[];
   currentTime: number;
   duration: number;
@@ -34,6 +35,7 @@ export function formatTimeShort(sec: number): string {
 
 export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   manifest,
+  theme,
   library,
   currentTime,
   duration,
@@ -57,6 +59,36 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   const waveContainerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingBoundary, setDraggingBoundary] = useState<number | null>(null);
+  const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>(() =>
+    theme.id === 'algebra' ? 'algebra' : 'chemistry'
+  );
+
+  // Sync subject filter when user opens a preset from Library
+  useEffect(() => {
+    if (subjectFilter !== 'all' && theme.id !== subjectFilter && (theme.id === 'chemistry' || theme.id === 'algebra')) {
+      setSubjectFilter(theme.id);
+    }
+  }, [theme.id, subjectFilter]);
+
+  const filteredLibrary = useMemo(() => {
+    if (subjectFilter === 'all') return library;
+    return library.filter((item) => item.subject === subjectFilter);
+  }, [library, subjectFilter]);
+
+  const handleChangeFilter = (next: 'all' | SubjectId) => {
+    setSubjectFilter(next);
+    if (next !== 'all') {
+      const currentMatches = library.some(
+        (item) => item.manifest.id === manifest.id && item.subject === next
+      );
+      if (!currentMatches) {
+        const firstForSubject = library.find((item) => item.subject === next);
+        if (firstForSubject) {
+          onSelectPreset(firstForSubject.manifest.id);
+        }
+      }
+    }
+  };
 
   // Render interactive audio waveform + step boundaries + playhead
   useEffect(() => {
@@ -78,7 +110,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Background
     ctx.fillStyle = '#0D0F15';
     ctx.fillRect(0, 0, w, h);
 
@@ -87,11 +118,12 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     if (selectedStep && duration > 0) {
       const sx = (selectedStep.startTime / duration) * w;
       const ex = (selectedStep.endTime / duration) * w;
-      ctx.fillStyle = 'rgba(212, 243, 42, 0.08)';
+      ctx.fillStyle = theme.id === 'chemistry'
+        ? 'rgba(46, 230, 184, 0.10)'
+        : 'rgba(212, 243, 42, 0.08)';
       ctx.fillRect(sx, 0, Math.max(2, ex - sx), h);
     }
 
-    // Center axis hairline
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -99,7 +131,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     ctx.lineTo(w, h / 2);
     ctx.stroke();
 
-    // Waveform bars
     const count = waveformPeaks.length;
     if (count > 0) {
       const stepX = w / count;
@@ -114,31 +145,28 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
         const isPlayed = i / count <= playProgress;
         ctx.fillStyle = isPlayed
           ? hasRealAudio
-            ? '#D4F32A'
-            : '#A5B4FC'
+            ? theme.uiAccent
+            : theme.uiSecondary
           : 'rgba(148, 163, 184, 0.34)';
         ctx.fillRect(x, y, barW, barH);
       }
     }
 
-    // Step boundary markers
     if (duration > 0) {
       for (let i = 0; i < manifest.steps.length - 1; i++) {
         const bx = (manifest.steps[i].endTime / duration) * w;
         const isDragging = draggingBoundary === i;
-        ctx.strokeStyle = isDragging ? '#D4F32A' : 'rgba(159, 141, 247, 0.55)';
+        ctx.strokeStyle = isDragging ? theme.uiAccent : `${theme.uiSecondary}88`;
         ctx.lineWidth = isDragging ? 2 : 1;
         ctx.beginPath();
         ctx.moveTo(bx, 0);
         ctx.lineTo(bx, h);
         ctx.stroke();
 
-        // Small top grip diamond
-        ctx.fillStyle = isDragging ? '#D4F32A' : '#9F8DF7';
+        ctx.fillStyle = isDragging ? theme.uiAccent : theme.uiSecondary;
         ctx.fillRect(bx - 3, 0, 6, 6);
       }
 
-      // Playhead line
       const px = Math.max(1, Math.min(w - 1, (currentTime / duration) * w));
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1.5;
@@ -149,7 +177,16 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     }
 
     ctx.restore();
-  }, [waveformPeaks, currentTime, duration, manifest.steps, selectedStepId, draggingBoundary, hasRealAudio]);
+  }, [
+    waveformPeaks,
+    currentTime,
+    duration,
+    manifest.steps,
+    selectedStepId,
+    draggingBoundary,
+    hasRealAudio,
+    theme,
+  ]);
 
   const timeFromPointer = (clientX: number) => {
     const el = waveContainerRef.current;
@@ -161,7 +198,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
 
   const handleWavePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const t = timeFromPointer(e.clientX);
-    // Check if near any step boundary (within 1.8% of total duration)
     const snapTol = Math.max(0.35, duration * 0.018);
     let foundIdx = -1;
     let bestDiff = snapTol;
@@ -202,8 +238,38 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       aria-label="Таймлайн и аудиодорожка"
       className="flex flex-col h-full min-h-0 overflow-hidden bg-[#111319] border-r border-[#1E222E] min-w-0"
     >
-      {/* Project Selector */}
+      {/* Subject Filter + Project Selector */}
       <div className="px-4 py-3.5 border-b border-[#1E222E] space-y-2.5">
+        <div
+          role="group"
+          aria-label="Фильтр предмета"
+          className="grid grid-cols-3 gap-1 p-0.5 bg-[#0B0C10] border border-[#242938] rounded-md"
+        >
+          {(
+            [
+              { id: 'chemistry', label: 'Химия' },
+              { id: 'algebra', label: 'Алгебра' },
+              { id: 'all', label: 'Все' },
+            ] as const
+          ).map((tab) => {
+            const active = subjectFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleChangeFilter(tab.id)}
+                className={`py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[var(--studio-accent)] text-[#07131A] font-semibold'
+                    : 'text-[#8B93A7] hover:text-[#E6E8EE]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="project-preset-select"
@@ -215,20 +281,21 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             {manifest.steps.length} шагов · {duration.toFixed(1)}с
           </span>
         </div>
+
         <select
           id="project-preset-select"
           value={manifest.id}
           onChange={(e) => onSelectPreset(e.target.value)}
-          className="w-full h-9 px-2.5 text-sm font-medium bg-[#0B0C10] text-[#F5F7FA] border border-[#242938] rounded-md focus:outline-none focus:border-[#D4F32A] transition-colors"
+          className="w-full h-9 px-2.5 text-sm font-medium bg-[#0B0C10] text-[#F5F7FA] border border-[#242938] rounded-md focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
         >
-          {library.map((item) => (
+          {filteredLibrary.map((item) => (
             <option key={item.manifest.id} value={item.manifest.id}>
               {item.code}. {item.title} ({item.expression})
             </option>
           ))}
-          {!library.some((item) => item.manifest.id === manifest.id) && (
+          {!filteredLibrary.some((item) => item.manifest.id === manifest.id) && (
             <option value={manifest.id}>
-              ИИ: {manifest.title} ({manifest.baseExpression})
+              {manifest.category}: {manifest.title} ({manifest.baseExpression})
             </option>
           )}
         </select>
@@ -271,7 +338,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           onPointerDown={handleWavePointerDown}
           onPointerMove={handleWavePointerMove}
           onPointerUp={handleWavePointerUp}
-          title="Кликните для перемотки или потяните фиолетовый маркер шага"
+          title="Кликните для перемотки или потяните маркер границы шага"
           className="relative w-full h-[84px] rounded-md overflow-hidden border border-[#242938] cursor-ew-resize select-none"
         >
           <canvas
@@ -288,7 +355,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             onClick={onRunVadAlign}
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#D6DBE7] bg-[#181C26] hover:bg-[#222837] border border-[#252B3B] rounded-md transition-colors whitespace-nowrap"
           >
-            <Wand2 className="w-3 h-3 text-[#9F8DF7]" />
+            <Wand2 className="w-3 h-3 text-[var(--studio-secondary)]" />
             Выровнять VAD
           </button>
           <button
@@ -297,7 +364,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             disabled={isAligningAi}
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#D6DBE7] bg-[#181C26] hover:bg-[#222837] disabled:opacity-50 border border-[#252B3B] rounded-md transition-colors whitespace-nowrap"
           >
-            <Sparkles className="w-3 h-3 text-[#D4F32A]" />
+            <Sparkles className="w-3 h-3 text-[var(--studio-accent)]" />
             {isAligningAi ? 'Сверка...' : 'ИИ-таймкоды'}
           </button>
           <button
@@ -322,7 +389,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
         <button
           type="button"
           onClick={onAddStep}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#D4F32A] hover:bg-[#D4F32A]/10 rounded transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[var(--studio-accent)] hover:bg-white/5 rounded transition-colors whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" />
           Шаг
@@ -340,16 +407,14 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               type="button"
               onClick={() => onSelectStep(step.id, true)}
               className={`w-full text-left px-4 py-2.5 transition-colors flex flex-col gap-0.5 ${
-                isSelected
-                  ? 'bg-[#191E2A]'
-                  : 'hover:bg-[#151822]'
+                isSelected ? 'bg-[#191E2A]' : 'hover:bg-[#151822]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={`text-xs font-semibold truncate ${
                     isSelected
-                      ? 'text-[#D4F32A]'
+                      ? 'text-[var(--studio-accent)]'
                       : isPlayingNow
                       ? 'text-[#F5F7FA]'
                       : 'text-[#CFD5E3]'
@@ -367,7 +432,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   {step.triggerWord ? `«${step.triggerWord}»` : step.caption}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono text-[10px] text-[#9F8DF7] shrink-0">
+                <span className="font-mono text-[10px] text-[var(--studio-secondary)] shrink-0">
                   {step.action}
                 </span>
               </div>

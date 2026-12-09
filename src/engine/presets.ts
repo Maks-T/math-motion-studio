@@ -1,4 +1,12 @@
-import { ScenarioManifest } from './dsl';
+import { ScenarioManifest, SubjectId } from './dsl';
+import {
+  CHEM_01_FORMULA_COEFF,
+  CHEM_02_BRACKETS_ATOMS,
+  CHEM_03_MR_H2SO4,
+  CHEM_04_MR_AL2SO43,
+  CHEM_05_VALENCE_FIND,
+  CHEM_06_VALENCE_CROSS,
+} from './chemistryPresets';
 import { PRESET_04_PLUS_BRACKET } from './preset04';
 import { PRESET_05_DISTRIBUTE } from './preset05';
 import { PRESET_01_BASIC_MINUS } from './preset01';
@@ -11,8 +19,18 @@ import { PRESET_11_POLY_PRODUCT } from './preset11';
 import { PRESET_12_CANCELLATION } from './preset12';
 import { PRESET_13_FOUR_RULES } from './preset13';
 
+export {
+  CHEM_01_FORMULA_COEFF,
+  CHEM_02_BRACKETS_ATOMS,
+  CHEM_03_MR_H2SO4,
+  CHEM_04_MR_AL2SO43,
+  CHEM_05_VALENCE_FIND,
+  CHEM_06_VALENCE_CROSS,
+};
+
 export interface ScriptLibraryItem {
   code: string;
+  subject: SubjectId;
   fileName: string;
   title: string;
   expression: string;
@@ -569,11 +587,81 @@ export const PRESET_02_MINUS_START: ScenarioManifest = {
 };
 
 /**
- * Additional pre-compiled projects built directly from the user's attached Russian scripts (01..13).
+ * Pre-compiled projects across Chemistry (§7, §8, §9) and Algebra (01..13).
  */
-export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
+export const CHEMISTRY_LIBRARY: ScriptLibraryItem[] = [
+  {
+    code: 'Х-01',
+    subject: 'chemistry',
+    fileName: '09_(56-58)_§8_mr-al2so43.txt',
+    title: 'Ловушка со скобками: Mr(Al₂(SO₄)₃)',
+    expression: 'Mr(Al₂(SO₄)₃)',
+    topic: '§8 Относительная молекулярная масса',
+    durationSec: 30.5,
+    hasReferenceVideo: false,
+    manifest: CHEM_04_MR_AL2SO43,
+  },
+  {
+    code: 'Х-02',
+    subject: 'chemistry',
+    fileName: '09_(56-58)_§8_mr-h2so4.txt',
+    title: 'Молекулярная масса H₂SO₄',
+    expression: 'Mr(H₂SO₄)',
+    topic: '§8 Относительная молекулярная масса',
+    durationSec: 25.0,
+    hasReferenceVideo: false,
+    manifest: CHEM_03_MR_H2SO4,
+  },
+  {
+    code: 'Х-03',
+    subject: 'chemistry',
+    fileName: '10_(58-63)_§9_valentnost-so3.txt',
+    title: 'Найти валентность в SO₃ и SO₂',
+    expression: 'S[x]O[II]₃',
+    topic: '§9 Валентность',
+    durationSec: 26.5,
+    hasReferenceVideo: false,
+    manifest: CHEM_05_VALENCE_FIND,
+  },
+  {
+    code: 'Х-04',
+    subject: 'chemistry',
+    fileName: '10_(58-63)_§9_krest-nakrest.txt',
+    title: 'Крест-накрест и ловушка CO₂',
+    expression: 'P[V] O[II]',
+    topic: '§9 Валентность',
+    durationSec: 26.8,
+    hasReferenceVideo: false,
+    manifest: CHEM_06_VALENCE_CROSS,
+  },
+  {
+    code: 'Х-05',
+    subject: 'chemistry',
+    fileName: '08_(53-56)_§7_indeks-koeff.txt',
+    title: 'Индекс и коэффициент: 2H₂O',
+    expression: '2H₂O',
+    topic: '§7 Химическая формула',
+    durationSec: 22.0,
+    hasReferenceVideo: false,
+    manifest: CHEM_01_FORMULA_COEFF,
+  },
+  {
+    code: 'Х-06',
+    subject: 'chemistry',
+    fileName: '08_(53-56)_§7_skobki-atomi.txt',
+    title: 'Скобки в формуле: Al₂(SO₄)₃',
+    expression: 'Al₂(SO₄)₃',
+    topic: '§7 Химическая формула',
+    durationSec: 22.8,
+    hasReferenceVideo: false,
+    manifest: CHEM_02_BRACKETS_ATOMS,
+  },
+];
+
+export const ALGEBRA_LIBRARY: ScriptLibraryItem[] = [
   {
     code: '03',
+    subject: 'algebra',
     fileName: '03-minus-pered-skobkoy.txt',
     title: 'Минус перед скобкой',
     expression: '5 - (3x - 2)',
@@ -584,6 +672,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '02',
+    subject: 'algebra',
     fileName: '02-minus-v-nachale-skobki.txt',
     title: 'Минус в начале строки',
     expression: '-(3x - 2)',
@@ -594,6 +683,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '01',
+    subject: 'algebra',
     fileName: '01-minus-pered-skobkoy-bazovyy.txt',
     title: 'Минус перед скобкой (базовый)',
     expression: 'a - (b - c)',
@@ -604,6 +694,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '04',
+    subject: 'algebra',
     fileName: '04-plus-pered-skobkoy.txt',
     title: 'Плюс перед скобкой',
     expression: '(2a + 3b) + (a - b)',
@@ -614,6 +705,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '05',
+    subject: 'algebra',
     fileName: '05-umnozhenie-na-skobku-so-znakom.txt',
     title: 'Умножение на скобку со знаком',
     expression: '-6(2t - 3) + 5(t + 7)',
@@ -624,26 +716,29 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '06',
+    subject: 'algebra',
     fileName: '06-odnochlen-na-mnogochlen-minus.txt',
     title: 'Одночлен на многочлен с минусом',
     expression: '-5a(2a² - 3ab)',
     topic: 'Степени и одночлены',
-    durationSec: 55.9,
-    hasReferenceVideo: true,
+    durationSec: 50.5,
+    hasReferenceVideo: false,
     manifest: PRESET_06_MONOMIAL_MINUS,
   },
   {
     code: '07',
+    subject: 'algebra',
     fileName: '07-odnochlen-na-trehchlen.txt',
     title: 'Одночлен на трёхчлен',
     expression: '3ab·(a + 2b + c)',
     topic: 'Три стрелки раскрытия',
-    durationSec: 56.5,
-    hasReferenceVideo: true,
+    durationSec: 45.6,
+    hasReferenceVideo: false,
     manifest: PRESET_07_MONOMIAL_TRINOMIAL,
   },
   {
     code: '08',
+    subject: 'algebra',
     fileName: '08-podobnye-slagaemye-koeff-1.txt',
     title: 'Подобные слагаемые (коэфф. 1)',
     expression: '3x + 4x - 6x',
@@ -654,6 +749,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '09',
+    subject: 'algebra',
     fileName: '09-podobnye-slagaemye-minus-x.txt',
     title: 'Подобные слагаемые (ответ −x)',
     expression: 'x - 2x',
@@ -664,6 +760,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '10',
+    subject: 'algebra',
     fileName: '10-vlozhennye-skobki.txt',
     title: 'Вложенные скобки',
     expression: '4x - (2x - (x - 3))',
@@ -674,6 +771,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '11',
+    subject: 'algebra',
     fileName: '11-umnozhenie-mnogochlenov.txt',
     title: 'Умножение многочленов',
     expression: '(2x - 3)(x + 4)',
@@ -684,6 +782,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '12',
+    subject: 'algebra',
     fileName: '12-uchebnik-minus-a-plus-b-minus-c.txt',
     title: 'Взаимное уничтожение слагаемых',
     expression: '-(5x²y + 7x²y² - 3x²y - 2y) + (-3x²y² + 5x²y + 4y) - (7x²y - 7x²y²)',
@@ -694,6 +793,7 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
   },
   {
     code: '13',
+    subject: 'algebra',
     fileName: '13-tema-celikom.txt',
     title: 'Тема целиком: 4 правила раскрытия',
     expression: '5 - (3x - 2)',
@@ -702,4 +802,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     hasReferenceVideo: false,
     manifest: PRESET_13_FOUR_RULES,
   },
+];
+
+export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
+  ...CHEMISTRY_LIBRARY,
+  ...ALGEBRA_LIBRARY,
 ];

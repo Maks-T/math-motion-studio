@@ -3,14 +3,27 @@ import {
   CompiledTimeline,
   EvaluatedCard,
   EvaluatedFrameState,
+  getSubjectTheme,
   L1ArcTransfer,
   STYLEBOOK,
+  SubjectTheme,
   TokenColor,
 } from './dsl';
-import { evaluateTimelineAt } from './compiler';
+import { evaluateTimelineAt, subscriptToAscii } from './compiler';
 
 const FONT_DISPLAY = 'Montserrat, "Plus Jakarta Sans", sans-serif';
 const FONT_BODY = '"Plus Jakarta Sans", Montserrat, sans-serif';
+
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+};
 
 interface TokenRect {
   x: number;
@@ -19,10 +32,105 @@ interface TokenRect {
   height: number;
   centerX: number;
   baselineY: number;
+  valenceY?: number;
 }
 
-function getColorHex(color: TokenColor): string {
-  return STYLEBOOK.colors[color] ?? STYLEBOOK.colors.white;
+interface RichSegment {
+  text: string;
+  kind: 'normal' | 'sub' | 'sup';
+}
+
+function parseRichSegments(text: string): RichSegment[] {
+  const segs: RichSegment[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (/[₀₁₂₃₄₅₆₇₈₉]/.test(ch)) {
+      let end = i;
+      while (end < text.length && /[₀₁₂₃₄₅₆₇₈₉]/.test(text[end])) end++;
+      segs.push({ text: subscriptToAscii(text.slice(i, end)), kind: 'sub' });
+      i = end;
+    } else if (ch in SUPERSCRIPT_MAP) {
+      let end = i;
+      let buf = '';
+      while (end < text.length && text[end] in SUPERSCRIPT_MAP) {
+        buf += SUPERSCRIPT_MAP[text[end]];
+        end++;
+      }
+      segs.push({ text: buf, kind: 'sup' });
+      i = end;
+    } else {
+      let end = i;
+      while (
+        end < text.length &&
+        !/[₀₁₂₃₄₅₆₇₈₉]/.test(text[end]) &&
+        !(text[end] in SUPERSCRIPT_MAP)
+      ) {
+        end++;
+      }
+      segs.push({ text: text.slice(i, end), kind: 'normal' });
+      i = end;
+    }
+  }
+  return segs;
+}
+
+function measureRichText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  fontSize: number,
+  weight: number = 800,
+  fontFamily: string = FONT_DISPLAY
+): number {
+  const segs = parseRichSegments(text);
+  let total = 0;
+  for (const seg of segs) {
+    const sz = seg.kind === 'normal' ? fontSize : Math.round(fontSize * 0.58);
+    ctx.font = `${weight} ${sz}px ${fontFamily}`;
+    total += ctx.measureText(seg.text).width;
+  }
+  return total;
+}
+
+/**
+ * Draw crisp Montserrat text with native sub/superscript sizing & vertical offsets
+ * (avoids mismatched system fallback fonts for Unicode ₂ ₃ ₄).
+ */
+function drawRichText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  align: 'left' | 'center' = 'center',
+  weight: number = 800,
+  fontFamily: string = FONT_DISPLAY
+): number {
+  const segs = parseRichSegments(text);
+  const totalW = measureRichText(ctx, text, fontSize, weight, fontFamily);
+  let cursorX = align === 'center' ? x - totalW / 2 : x;
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  for (const seg of segs) {
+    const sz = seg.kind === 'normal' ? fontSize : Math.round(fontSize * 0.58);
+    const dy =
+      seg.kind === 'sub'
+        ? fontSize * 0.26
+        : seg.kind === 'sup'
+        ? -fontSize * 0.3
+        : 0;
+    ctx.font = `${weight} ${sz}px ${fontFamily}`;
+    ctx.fillText(seg.text, cursorX, y + dy);
+    cursorX += ctx.measureText(seg.text).width;
+  }
+
+  return totalW;
+}
+
+function getColorHex(color: TokenColor, theme: SubjectTheme): string {
+  return theme.colors[color] ?? theme.colors.white;
 }
 
 function drawRoundedRect(
@@ -48,10 +156,14 @@ function drawRoundedRect(
 }
 
 /**
- * 1. Dark radial studio backdrop with subtle architectural dot matrix
- * (faithful to reference videos algebra-01 and algebra-02).
+ * 1. Dark radial studio backdrop with subject-tinted architectural dot matrix.
  */
-function drawBackdrop(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function drawBackdrop(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  theme: SubjectTheme
+) {
   const grad = ctx.createRadialGradient(
     width * 0.5,
     height * 0.44,
@@ -60,14 +172,14 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, width: number, height: numb
     height * 0.46,
     height * 0.68
   );
-  grad.addColorStop(0, STYLEBOOK.bgCenter);
-  grad.addColorStop(0.58, STYLEBOOK.bgMid);
-  grad.addColorStop(1, STYLEBOOK.bgEdge);
+  grad.addColorStop(0, theme.bgCenter);
+  grad.addColorStop(0.58, theme.bgMid);
+  grad.addColorStop(1, theme.bgEdge);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle dot grid
-  ctx.fillStyle = STYLEBOOK.dotColor;
+  // Subtle architectural dot matrix
+  ctx.fillStyle = theme.dotColor;
   const spacing = 46;
   const startX = 28;
   const startY = 180;
@@ -79,7 +191,7 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, width: number, height: numb
 }
 
 /**
- * 2. Top-left "АЛГЕБРА" category label + top-right 3 slanted bars (///).
+ * 2. Top-left subject category label ("ХИМИЯ" / "АЛГЕБРА") + top-right 3 slanted bars (///).
  */
 function drawHeaderChrome(
   ctx: CanvasRenderingContext2D,
@@ -137,43 +249,49 @@ function drawHeadline(
   const fitFontSize = (text: string, maxPx: number, basePx: number) => {
     let size = basePx;
     ctx.font = `italic 900 ${size}px ${FONT_DISPLAY}`;
-    while (ctx.measureText(text).width > maxPx && size > 56) {
+    while (ctx.measureText(text).width > maxPx && size > 54) {
       size -= 4;
       ctx.font = `italic 900 ${size}px ${FONT_DISPLAY}`;
     }
     return size;
   };
 
-  const wText = lineWhite.toUpperCase();
-  const aText = lineAccent.toUpperCase();
+  const formatHeadline = (raw: string) =>
+    raw.replace(/[а-яё]/g, (ch) => ch.toUpperCase());
+
+  const wText = formatHeadline(lineWhite);
+  const aText = formatHeadline(lineAccent);
   const maxWidth = width - 110;
 
   const size1 = fitFontSize(wText, maxWidth, 108);
   ctx.font = `italic 900 ${size1}px ${FONT_DISPLAY}`;
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(wText, width / 2, 330);
+  ctx.fillText(wText, width / 2, 326);
 
   const size2 = fitFontSize(aText, maxWidth, 118);
   ctx.font = `italic 900 ${size2}px ${FONT_DISPLAY}`;
   ctx.fillStyle = accentHex;
-  ctx.fillText(aText, width / 2, 462);
+  ctx.fillText(aText, width / 2, 456);
   ctx.restore();
 }
 
 /**
- * 4. Top Base Expression rendered token-by-token so arcs and underlines lock to exact bounds.
+ * 4. Top Base Expression rendered token-by-token so arcs, underlines,
+ * subscripts, and Roman numeral valences lock to exact bounds.
  */
 function drawBaseExpression(
   ctx: CanvasRenderingContext2D,
   tokens: BaseToken[],
   width: number,
-  centerY: number
+  centerY: number,
+  theme: SubjectTheme,
+  hasCrossArrows: boolean,
+  stepProgress: number
 ): TokenRect[] {
   if (tokens.length === 0) return [];
   ctx.save();
 
-  // Compute adaptive font size so long expressions never clip horizontally
-  let fontSize = 158;
+  let fontSize = hasCrossArrows ? 148 : 158;
   const maxWidth = width - 90;
 
   const measureTokens = (size: number) => {
@@ -181,17 +299,41 @@ function drawBaseExpression(
     const gaps: number[] = [];
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
-      const tokSize = tok.isHiddenPlus ? Math.round(size * 0.78) : size;
+      const tokSize = tok.isSubscript
+        ? Math.round(size * 0.58)
+        : tok.isHiddenPlus
+        ? Math.round(size * 0.78)
+        : size;
       ctx.font = `800 ${tokSize}px ${FONT_DISPLAY}`;
-      const w = ctx.measureText(tok.text).width;
+      let w = ctx.measureText(tok.text).width;
+
+      // Ensure wide valence numerals (e.g. "III", "IV") don't collide with neighbors
+      if (tok.valence) {
+        ctx.font = `800 ${Math.round(size * 0.42)}px ${FONT_DISPLAY}`;
+        w = Math.max(w, ctx.measureText(tok.valence).width + 8);
+      }
       widths.push(w);
 
       // Spacing between token i and i+1
-      let g = Math.round(size * 0.17);
+      let g = Math.round(size * 0.16);
       const next = tokens[i + 1];
-      if (tok.text === '(' || next?.text === ')') g = Math.round(size * 0.08);
-      if (tok.isHiddenPlus) g = Math.round(size * 0.06);
-      if (tok.text === '·' || next?.text === '·') g = Math.round(size * 0.07);
+      if (next?.isSubscript) {
+        g = Math.round(size * 0.02);
+      } else if (tok.type === 'coefficient' && next?.type === 'element') {
+        g = Math.round(size * 0.05);
+      } else if (tok.text === 'Mr' || tok.text === 'Ar') {
+        g = Math.round(size * 0.04);
+      } else if (tok.text === '(' || next?.text === ')') {
+        g = Math.round(size * 0.06);
+      } else if (tok.type === 'element' && next?.type === 'element') {
+        g = hasCrossArrows ? Math.round(size * 1.15) : Math.round(size * 0.08);
+      } else if (tok.isSubscript && (next?.type === 'element' || next?.text === '(')) {
+        g = hasCrossArrows ? Math.round(size * 0.85) : Math.round(size * 0.09);
+      } else if (tok.isHiddenPlus) {
+        g = Math.round(size * 0.06);
+      } else if (tok.text === '·' || next?.text === '·') {
+        g = Math.round(size * 0.07);
+      }
       gaps.push(i < tokens.length - 1 ? g : 0);
     }
     const total =
@@ -200,7 +342,7 @@ function drawBaseExpression(
   };
 
   let layout = measureTokens(fontSize);
-  while (layout.total > maxWidth && fontSize > 52) {
+  while (layout.total > maxWidth && fontSize > 50) {
     fontSize -= 4;
     layout = measureTokens(fontSize);
   }
@@ -211,24 +353,50 @@ function drawBaseExpression(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
 
+  const valenceAlpha = Math.min(1, stepProgress / 0.25);
+
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
-    const w = layout.widths[i];
-    const tokSize = tok.isHiddenPlus ? Math.round(fontSize * 0.78) : fontSize;
+    const slotW = layout.widths[i];
+    const tokSize = tok.isSubscript
+      ? Math.round(fontSize * 0.58)
+      : tok.isHiddenPlus
+      ? Math.round(fontSize * 0.78)
+      : fontSize;
+
     ctx.font = `800 ${tokSize}px ${FONT_DISPLAY}`;
-    ctx.fillStyle = getColorHex(tok.color);
-    ctx.fillText(tok.text, cursorX, centerY);
+    const glyphW = ctx.measureText(tok.text).width;
+    const drawX = cursorX + (slotW - glyphW) / 2;
+    const drawY = tok.isSubscript ? centerY + fontSize * 0.29 : centerY;
+
+    ctx.fillStyle = getColorHex(tok.color, theme);
+    ctx.fillText(tok.text, drawX, drawY);
+
+    let valenceY: number | undefined;
+    if (tok.valence) {
+      valenceY = centerY - fontSize * 0.68;
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.65 * valenceAlpha;
+      const valSize = Math.round(fontSize * 0.44);
+      ctx.font = `800 ${valSize}px ${FONT_DISPLAY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = getColorHex(tok.valenceColor ?? 'orange', theme);
+      ctx.fillText(tok.valence, cursorX + slotW / 2, valenceY);
+      ctx.restore();
+    }
 
     rects.push({
       x: cursorX,
       y: centerY - fontSize * 0.52,
-      width: w,
+      width: slotW,
       height: fontSize * 1.04,
-      centerX: cursorX + w / 2,
-      baselineY: centerY + fontSize * 0.56,
+      centerX: cursorX + slotW / 2,
+      baselineY: tok.isSubscript ? drawY + tokSize * 0.56 : centerY + fontSize * 0.56,
+      valenceY,
     });
 
-    cursorX += w + layout.gaps[i];
+    cursorX += slotW + layout.gaps[i];
   }
 
   ctx.restore();
@@ -236,12 +404,13 @@ function drawBaseExpression(
 }
 
 /**
- * 5. Underlines & tilted handwritten-style annotations ("вот он", "скрытый +").
+ * 5. Underlines & tilted handwritten-style annotations ("вот он", "скрытый +", "индекс ×3").
  */
 function drawUnderlines(
   ctx: CanvasRenderingContext2D,
   frame: EvaluatedFrameState,
-  tokenRects: TokenRect[]
+  tokenRects: TokenRect[],
+  theme: SubjectTheme
 ) {
   const { underlines } = frame.compiledStep;
   if (underlines.length === 0) return;
@@ -257,7 +426,7 @@ function drawUnderlines(
     const cx = rect.centerX;
     const y = rect.baselineY + 12;
 
-    ctx.strokeStyle = getColorHex(ul.color);
+    ctx.strokeStyle = getColorHex(ul.color, theme);
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -268,10 +437,16 @@ function drawUnderlines(
     if (ul.annotation) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (p - 0.25) / 0.75));
-      ctx.translate(cx, y + 62);
-      ctx.rotate(-0.08);
-      ctx.fillStyle = getColorHex(ul.annotationColor ?? ul.color);
       ctx.font = `italic 700 40px ${FONT_DISPLAY}`;
+      const halfW = ctx.measureText(ul.annotation).width / 2;
+      const safeMargin = 64;
+      const clampedX = Math.max(
+        safeMargin + halfW,
+        Math.min(STYLEBOOK.canvasWidth - safeMargin - halfW, cx)
+      );
+      ctx.translate(clampedX, y + 62);
+      ctx.rotate(-0.07);
+      ctx.fillStyle = getColorHex(ul.annotationColor ?? ul.color, theme);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(ul.annotation, 0, 0);
@@ -282,54 +457,153 @@ function drawUnderlines(
 }
 
 /**
- * 6. Wrong-branch expression with animated thick red X over the erroneous sign.
+ * 5b. Animated Cross-Over Valence X-Arrows ("Правило крест-накрест", §9 p. 56).
+ */
+function drawCrossArrows(
+  ctx: CanvasRenderingContext2D,
+  frame: EvaluatedFrameState,
+  tokenRects: TokenRect[],
+  theme: SubjectTheme
+) {
+  const { crossArrows } = frame.compiledStep;
+  if (crossArrows.length === 0) return;
+  const p = frame.crossArrowProgress;
+  if (p <= 0.01) return;
+
+  ctx.save();
+  const ROMAN_TO_ARABIC: Record<string, string> = {
+    I: '1',
+    II: '2',
+    III: '3',
+    IV: '4',
+    V: '5',
+    VI: '6',
+    VII: '7',
+  };
+
+  for (const arrow of crossArrows) {
+    const src = tokenRects[arrow.fromTokenIndex];
+    const dst = tokenRects[arrow.toTokenIndex];
+    if (!src || !dst) continue;
+
+    const goingRight = dst.centerX > src.centerX;
+    const startX = src.centerX + (goingRight ? 18 : -18);
+    const startY = src.baselineY + 18;
+    const endX = dst.centerX + (goingRight ? 42 : -42);
+    const endY = src.baselineY + 148;
+
+    const curX = startX + (endX - startX) * p;
+    const curY = startY + (endY - startY) * p;
+
+    const hex = getColorHex(arrow.color, theme);
+    ctx.strokeStyle = hex;
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(curX, curY);
+    ctx.stroke();
+
+    // Arrowhead at leading tip
+    const angle = Math.atan2(endY - startY, endX - startX);
+    const headLen = 22;
+    ctx.fillStyle = hex;
+    ctx.beginPath();
+    ctx.moveTo(curX, curY);
+    ctx.lineTo(
+      curX - headLen * Math.cos(angle - Math.PI / 6),
+      curY - headLen * Math.sin(angle - Math.PI / 6)
+    );
+    ctx.lineTo(
+      curX - headLen * Math.cos(angle + Math.PI / 6),
+      curY - headLen * Math.sin(angle + Math.PI / 6)
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    // Resulting arabic subscript pill badge near arrowhead once settled
+    const arabic = arrow.label ? ROMAN_TO_ARABIC[arrow.label.toUpperCase()] ?? arrow.label : '';
+    if (arabic && p > 0.6) {
+      const badgeAlpha = Math.min(1, (p - 0.6) / 0.35);
+      ctx.save();
+      ctx.globalAlpha = badgeAlpha;
+      const bx = endX + (goingRight ? 26 : -26);
+      const by = endY + 12;
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.arc(bx, by, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = theme.colors.cardInk;
+      ctx.font = `900 34px ${FONT_DISPLAY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arabic, bx, by + 2);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * 6. Wrong-branch expression with animated thick coral red X over the erroneous part.
  */
 function drawWrongBranch(
   ctx: CanvasRenderingContext2D,
   frame: EvaluatedFrameState,
-  width: number
+  width: number,
+  theme: SubjectTheme
 ) {
   const wb = frame.compiledStep.wrongBranch;
   if (!wb) return;
 
   ctx.save();
   const y = wb.position === 'aboveCards' ? 985 : 1090;
-  const fontSize = wb.position === 'aboveCards' ? 84 : 96;
-  ctx.font = `800 ${fontSize}px ${FONT_DISPLAY}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-
+  let fontSize = wb.position === 'aboveCards' ? 84 : 96;
+  const maxW = width - 120;
   const expr = wb.expression;
-  const totalW = ctx.measureText(expr).width;
+
+  while (measureRichText(ctx, expr, fontSize) > maxW && fontSize > 48) {
+    fontSize -= 4;
+  }
+
+  const totalW = measureRichText(ctx, expr, fontSize);
   const startX = (width - totalW) / 2;
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(expr, startX, y);
+  drawRichText(ctx, expr, startX, y, fontSize, 'left', 800, FONT_DISPLAY);
 
-  // Locate target sign for the red X (default: last minus sign in wrong expression)
-  let targetCharIdx = expr.lastIndexOf('−');
-  if (targetCharIdx === -1) targetCharIdx = expr.lastIndexOf('-');
-  if (targetCharIdx === -1) targetCharIdx = Math.floor(expr.length / 2);
-
-  const beforeW = ctx.measureText(expr.slice(0, targetCharIdx)).width;
-  const charW = ctx.measureText(expr[targetCharIdx] ?? '−').width;
-  const crossCx = startX + beforeW + charW / 2;
+  // Locate target X coordinate for the red X
+  let crossCx = width / 2;
+  if (wb.crossAt === 'last_minus') {
+    let targetCharIdx = expr.lastIndexOf('−');
+    if (targetCharIdx === -1) targetCharIdx = expr.lastIndexOf('-');
+    if (targetCharIdx !== -1) {
+      const beforeW = measureRichText(ctx, expr.slice(0, targetCharIdx), fontSize);
+      const charW = measureRichText(ctx, expr[targetCharIdx], fontSize);
+      crossCx = startX + beforeW + charW / 2;
+    }
+  } else if (wb.crossAt && wb.crossAt !== 'center' && wb.crossAt !== 'all') {
+    const idx = expr.indexOf(wb.crossAt);
+    if (idx !== -1) {
+      const beforeW = measureRichText(ctx, expr.slice(0, idx), fontSize);
+      const matchW = measureRichText(ctx, wb.crossAt, fontSize);
+      crossCx = startX + beforeW + matchW / 2;
+    }
+  }
 
   const cp = frame.wrongCrossProgress;
   if (cp > 0.01) {
-    const half = 42;
-    ctx.strokeStyle = STYLEBOOK.colors.coral;
+    const half = 44;
+    ctx.strokeStyle = theme.colors.coral;
     ctx.lineWidth = 11;
     ctx.lineCap = 'round';
 
-    // Stroke 1
     const s1 = Math.min(1, cp * 2);
     ctx.beginPath();
     ctx.moveTo(crossCx - half, y - half);
     ctx.lineTo(crossCx - half + half * 2 * s1, y - half + half * 2 * s1);
     ctx.stroke();
 
-    // Stroke 2
     if (cp > 0.5) {
       const s2 = Math.min(1, (cp - 0.5) * 2);
       ctx.beginPath();
@@ -343,7 +617,7 @@ function drawWrongBranch(
 }
 
 /**
- * 7. Sub-equation helper line (e.g. "(+3x) × (−1)" or "=").
+ * 7. Sub-equation helper line (e.g. "(+3x) × (−1)", "x · 1 = II · 3", or "=").
  */
 function drawSubEquation(
   ctx: CanvasRenderingContext2D,
@@ -354,20 +628,27 @@ function drawSubEquation(
   if (!sub) return;
 
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   const isEquals = sub === '=';
-  const y = isEquals ? 980 : 975;
-  ctx.font = isEquals ? `800 84px ${FONT_DISPLAY}` : `700 56px ${FONT_DISPLAY}`;
-  ctx.fillStyle = isEquals ? '#FFFFFF' : '#E8EAF4';
-  ctx.fillText(sub, width / 2, y);
+  const hasCross = frame.compiledStep.crossArrows.length > 0;
+  const y = hasCross ? 1020 : isEquals ? 980 : 975;
+  let fontSize = isEquals ? 84 : 54;
+  const maxW = width - 100;
+  while (measureRichText(ctx, sub, fontSize, isEquals ? 800 : 700) > maxW && fontSize > 34) {
+    fontSize -= 2;
+  }
+  ctx.fillStyle = isEquals ? '#FFFFFF' : '#E8F2F6';
+  drawRichText(ctx, sub, width / 2, y, fontSize, 'center', isEquals ? 800 : 700, FONT_DISPLAY);
   ctx.restore();
 }
 
 /**
- * 8. L1 Token Cards (orange constants, purple variables, coral crossed-out error card).
+ * 8. L1 Token Cards (themed by subject, with rich subscript/superscript support).
  */
-function drawCards(ctx: CanvasRenderingContext2D, cards: EvaluatedCard[]) {
+function drawCards(
+  ctx: CanvasRenderingContext2D,
+  cards: EvaluatedCard[],
+  theme: SubjectTheme
+) {
   for (const card of cards) {
     if (card.opacity <= 0.01) continue;
     ctx.save();
@@ -381,37 +662,31 @@ function drawCards(ctx: CanvasRenderingContext2D, cards: EvaluatedCard[]) {
     const w = card.width;
     const h = card.height;
 
-    // Subtle soft glow/shadow under card
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 10;
 
-    ctx.fillStyle = getColorHex(card.color);
+    ctx.fillStyle = getColorHex(card.color, theme);
     drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 24);
     ctx.fill();
 
-    // Reset shadow for crisp text
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
 
     // Fit card label font cleanly inside card width
-    let fontSize = 122;
-    ctx.font = `800 ${fontSize}px ${FONT_DISPLAY}`;
-    while (ctx.measureText(card.text).width > w - 40 && fontSize > 52) {
+    let fontSize = 118;
+    while (measureRichText(ctx, card.text, fontSize, 800) > w - 42 && fontSize > 44) {
       fontSize -= 4;
-      ctx.font = `800 ${fontSize}px ${FONT_DISPLAY}`;
     }
 
-    ctx.fillStyle = STYLEBOOK.colors.cardInk;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(card.text, 0, 4);
+    ctx.fillStyle = theme.colors.cardInk;
+    drawRichText(ctx, card.text, 0, 4, fontSize, 'center', 800, FONT_DISPLAY);
 
-    // Diagonal dark slash + coral "ошибка" label for error card
+    // Diagonal dark slash + coral error label for crossed-out error card
     if (card.crossedOut && card.crossProgress > 0.01) {
       const p = card.crossProgress;
-      ctx.strokeStyle = STYLEBOOK.colors.cardInk;
+      ctx.strokeStyle = theme.colors.cardInk;
       ctx.lineWidth = 11;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -424,8 +699,10 @@ function drawCards(ctx: CanvasRenderingContext2D, cards: EvaluatedCard[]) {
       ctx.stroke();
 
       if (card.errorLabel) {
-        ctx.fillStyle = STYLEBOOK.colors.coral;
+        ctx.fillStyle = theme.colors.coral;
         ctx.font = `700 38px ${FONT_BODY}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.fillText(card.errorLabel, 0, h / 2 + 44);
       }
     }
@@ -440,7 +717,8 @@ function drawCards(ctx: CanvasRenderingContext2D, cards: EvaluatedCard[]) {
 function drawArcs(
   ctx: CanvasRenderingContext2D,
   frame: EvaluatedFrameState,
-  tokenRects: TokenRect[]
+  tokenRects: TokenRect[],
+  theme: SubjectTheme
 ) {
   const { arcs } = frame.compiledStep;
   if (arcs.length === 0) return;
@@ -464,8 +742,7 @@ function drawArcs(
       const cx = (x0 + x2) * 0.5 - 24;
       const cy = Math.min(y0, y2) + Math.abs(y2 - y0) * 0.55;
 
-      // Draw curved guide line
-      ctx.strokeStyle = getColorHex(arc.color);
+      ctx.strokeStyle = getColorHex(arc.color, theme);
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.globalAlpha = 0.85;
@@ -474,19 +751,18 @@ function drawArcs(
       ctx.quadraticCurveTo(cx, cy, x2, y2);
       ctx.stroke();
 
-      // Traveling lime circular badge ("−") along quadratic Bezier at parameter t
       const t = Math.min(1, p * 1.15);
       const bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x2;
       const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y2;
 
       if (arc.badgeText && p < 0.88) {
         ctx.globalAlpha = p > 0.72 ? (0.88 - p) / 0.16 : 1;
-        ctx.fillStyle = getColorHex(arc.color);
+        ctx.fillStyle = getColorHex(arc.color, theme);
         ctx.beginPath();
         ctx.arc(bx, by, 32, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = STYLEBOOK.colors.cardInk;
+        ctx.fillStyle = theme.colors.cardInk;
         ctx.font = `900 44px ${FONT_DISPLAY}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -500,11 +776,11 @@ function drawArcs(
       const y0 = src.y - 16;
       const x2 = dst.centerX;
       const y2 = dst.y - 16;
-      const archHeight = Math.min(180, Math.max(95, Math.abs(x2 - x0) * 0.36));
+      const archHeight = Math.min(180, Math.max(95, Math.abs(x2 - x0) * 0.38));
       const cx = (x0 + x2) / 2;
       const cy = Math.min(y0, y2) - archHeight;
 
-      drawQuadraticProgressArc(ctx, x0, y0, cx, cy, x2, y2, p, arc);
+      drawQuadraticProgressArc(ctx, x0, y0, cx, cy, x2, y2, p, arc, theme);
     }
   }
   ctx.restore();
@@ -519,11 +795,13 @@ function drawQuadraticProgressArc(
   x2: number,
   y2: number,
   progress: number,
-  arc: L1ArcTransfer
+  arc: L1ArcTransfer,
+  theme: SubjectTheme
 ) {
   const steps = 36;
   const maxStep = Math.max(1, Math.floor(steps * progress));
-  ctx.strokeStyle = getColorHex(arc.color);
+  const hex = getColorHex(arc.color, theme);
+  ctx.strokeStyle = hex;
   ctx.lineWidth = 6;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -546,10 +824,9 @@ function drawQuadraticProgressArc(
   }
   ctx.stroke();
 
-  // Crisp arrowhead at leading tip
   const angle = Math.atan2(lastY - prevY, lastX - prevX);
   const headLen = 22;
-  ctx.fillStyle = getColorHex(arc.color);
+  ctx.fillStyle = hex;
   ctx.beginPath();
   ctx.moveTo(lastX, lastY);
   ctx.lineTo(
@@ -565,22 +842,25 @@ function drawQuadraticProgressArc(
 }
 
 /**
- * 10. Below-cards helper formula (e.g. "(−) × (−) = (+)").
+ * 10. Below-cards helper formula (e.g. "(−) × (−) = (+)" or "Ar(Al)=27 · Ar(S)=32 · Ar(O)=16").
  */
 function drawBelowCardsFormula(
   ctx: CanvasRenderingContext2D,
   frame: EvaluatedFrameState,
-  width: number
+  width: number,
+  theme: SubjectTheme
 ) {
   const formula = frame.compiledStep.belowCardsFormula;
   if (!formula) return;
 
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `800 50px ${FONT_DISPLAY}`;
-  ctx.fillStyle = STYLEBOOK.colors.purple;
-  ctx.fillText(formula, width / 2, 1300);
+  let fontSize = 48;
+  const maxW = width - 100;
+  while (measureRichText(ctx, formula, fontSize, 800) > maxW && fontSize > 30) {
+    fontSize -= 2;
+  }
+  ctx.fillStyle = theme.colors.purple;
+  drawRichText(ctx, formula, width / 2, 1300, fontSize, 'center', 800, FONT_DISPLAY);
   ctx.restore();
 }
 
@@ -597,21 +877,16 @@ function drawCaptions(
   if (!caption && !captionAccent) return;
 
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
   const baseY = frame.compiledStep.belowCardsFormula ? 1485 : 1455;
   const maxW = width - 120;
 
   const drawFitted = (text: string, y: number, color: string) => {
     let size = 48;
-    ctx.font = `700 ${size}px ${FONT_BODY}`;
-    while (ctx.measureText(text).width > maxW && size > 32) {
+    while (measureRichText(ctx, text, size, 700, FONT_BODY) > maxW && size > 30) {
       size -= 2;
-      ctx.font = `700 ${size}px ${FONT_BODY}`;
     }
     ctx.fillStyle = color;
-    ctx.fillText(text, width / 2, y);
+    drawRichText(ctx, text, width / 2, y, size, 'center', 700, FONT_BODY);
   };
 
   if (caption) {
@@ -643,27 +918,58 @@ export function renderFrame(
   const canvasW = targetWidth ?? ctx.canvas.width;
   const canvasH = targetHeight ?? ctx.canvas.height;
 
+  const theme = getSubjectTheme(timeline.manifest);
   const frame = evaluateTimelineAt(timeline, timeSec);
   const { step } = frame.compiledStep;
   const accentHex =
-    step.accentMode === 'coral' ? STYLEBOOK.colors.coral : STYLEBOOK.colors.lime;
+    step.accentMode === 'coral' ? theme.colors.coral : theme.colors.lime;
 
   ctx.save();
   ctx.scale(canvasW / W, canvasH / H);
 
-  drawBackdrop(ctx, W, H);
-  drawHeaderChrome(ctx, timeline.manifest.category || 'АЛГЕБРА', accentHex, W);
-  drawHeadline(ctx, step.headlineWhite, step.headlineAccent, accentHex, W, frame.stepProgress);
+  drawBackdrop(ctx, W, H, theme);
+  drawHeaderChrome(
+    ctx,
+    timeline.manifest.category || theme.categoryLabel,
+    accentHex,
+    W
+  );
+  drawHeadline(
+    ctx,
+    step.headlineWhite,
+    step.headlineAccent,
+    accentHex,
+    W,
+    frame.stepProgress
+  );
 
-  const exprCenterY = frame.cards.length > 0 || frame.compiledStep.wrongBranch ? 805 : 875;
-  const tokenRects = drawBaseExpression(ctx, frame.compiledStep.baseTokens, W, exprCenterY);
+  const hasValence = frame.compiledStep.baseTokens.some((t) => Boolean(t.valence));
+  const hasCross = frame.compiledStep.crossArrows.length > 0;
+  const exprCenterY = hasCross
+    ? 745
+    : frame.cards.length > 0 || frame.compiledStep.wrongBranch
+    ? hasValence
+      ? 815
+      : 805
+    : 875;
 
-  drawUnderlines(ctx, frame, tokenRects);
+  const tokenRects = drawBaseExpression(
+    ctx,
+    frame.compiledStep.baseTokens,
+    W,
+    exprCenterY,
+    theme,
+    hasCross,
+    frame.stepProgress
+  );
+
+  drawUnderlines(ctx, frame, tokenRects, theme);
+  drawCrossArrows(ctx, frame, tokenRects, theme);
   drawSubEquation(ctx, frame, W);
-  drawWrongBranch(ctx, frame, W);
-  drawCards(ctx, frame.cards);
-  drawArcs(ctx, frame, tokenRects);
-  drawBelowCardsFormula(ctx, frame, W);
+  drawWrongBranch(ctx, frame, W, theme);
+  drawCards(ctx, frame.cards, theme);
+  drawArcs(ctx, frame, tokenRects, theme);
+  drawBelowCardsFormula(ctx, frame, W, theme);
   drawCaptions(ctx, frame, accentHex, W);
 
   ctx.restore();

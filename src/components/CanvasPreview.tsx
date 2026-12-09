@@ -9,12 +9,13 @@ import {
   VolumeX,
   Columns2,
 } from 'lucide-react';
-import { CompiledTimeline } from '../engine/dsl';
+import { CompiledTimeline, SubjectTheme } from '../engine/dsl';
 import { renderFrame } from '../engine/renderer';
 import { formatTimeShort } from './TimelinePanel';
 
 interface CanvasPreviewProps {
   timeline: CompiledTimeline;
+  theme: SubjectTheme;
   currentTime: number;
   isPlaying: boolean;
   isMuted: boolean;
@@ -29,6 +30,7 @@ interface CanvasPreviewProps {
 
 export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
   timeline,
+  theme,
   currentTime,
   isPlaying,
   isMuted,
@@ -44,7 +46,6 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
   const refVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeStepRef = useRef<string>('');
 
-  // Render Canvas deterministically whenever timeline or currentTime updates
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -55,7 +56,6 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
     activeStepRef.current = evaluated.compiledStep.step.id;
   }, [timeline, currentTime]);
 
-  // Also re-render once web fonts finish loading so Montserrat Cyrillic is sharp
   useEffect(() => {
     let cancelled = false;
     if (document.fonts && document.fonts.ready) {
@@ -73,7 +73,6 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
     };
   }, [timeline, currentTime]);
 
-  // Keep optional side-by-side reference video synced with currentTime
   useEffect(() => {
     const vid = refVideoRef.current;
     if (!vid || !showReferenceCompare) return;
@@ -102,7 +101,11 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
         <div className="flex items-center gap-2 text-xs text-[#8B93A7] min-w-0">
           <span className="font-mono text-[#D6DBE7] tabular-nums">1080×1920</span>
           <span aria-hidden="true">·</span>
-          <span className="truncate font-mono text-[#9F8DF7]">
+          <span className="font-medium text-[var(--studio-accent)] whitespace-nowrap">
+            {theme.label}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate font-mono text-[var(--studio-secondary)]">
             {timeline.manifest.baseExpression}
           </span>
           {activeStep && (
@@ -121,7 +124,7 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
             onClick={onToggleReferenceCompare}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
               showReferenceCompare
-                ? 'bg-[#D4F32A]/12 text-[#D4F32A] border-[#D4F32A]/40'
+                ? 'bg-white/5 text-[var(--studio-accent)] border-[var(--studio-accent)]'
                 : 'bg-[#141720] text-[#B8C0D2] border-[#252A38] hover:text-white'
             }`}
           >
@@ -133,12 +136,13 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
 
       {/* Main 9:16 Stage */}
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3 gap-5 overflow-hidden">
-        <div className="relative h-full min-h-0 aspect-[9/16] max-w-full rounded-xl overflow-hidden border border-[#232836] bg-[#090812] shadow-2xl">
+        <div className="relative h-full min-h-0 aspect-[9/16] max-w-full rounded-xl overflow-hidden border border-[#232836] bg-[#060F14] shadow-2xl">
           <canvas
             ref={canvasRef}
             width={540}
             height={960}
             data-testid="preview-canvas"
+            data-subject={theme.id}
             data-step-id={activeStep?.id ?? ''}
             data-time={currentTime.toFixed(2)}
             data-state={isPlaying ? 'playing' : 'paused'}
@@ -177,7 +181,7 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
             step={0.02}
             value={Math.min(timeline.duration, currentTime)}
             onChange={(e) => onSeek(Number(e.target.value))}
-            className="flex-1 h-1.5 accent-[#D4F32A] bg-[#232838] rounded-lg cursor-pointer"
+            className="flex-1 h-1.5 accent-[var(--studio-accent)] bg-[#232838] rounded-lg cursor-pointer"
           />
           <span className="text-xs font-mono tabular-nums text-[#8B93A7] w-14 text-right">
             {formatTimeShort(timeline.duration)}
@@ -206,7 +210,7 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
               type="button"
               onClick={onTogglePlay}
               aria-label={isPlaying ? 'Пауза' : 'Воспроизвести'}
-              className="inline-flex items-center gap-2 px-4 h-8 rounded-md bg-[#D4F32A] hover:bg-[#c5e41f] text-[#0B0C10] text-xs font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 h-8 rounded-md bg-[var(--studio-accent)] hover:bg-[var(--studio-accent-hover)] text-[#07131A] text-xs font-semibold transition-colors whitespace-nowrap"
             >
               {isPlaying ? (
                 <>

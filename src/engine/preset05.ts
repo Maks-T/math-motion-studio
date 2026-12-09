@@ -80,7 +80,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'НА ПЕРВОЕ',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 0,
       topExpressionOverride: '-6·(2t - 3)',
       subEquation: '(−6) × (2t)',
       transitionStyle: 'fade',
@@ -95,7 +94,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'МИНУС 12T',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 0,
       topExpressionOverride: '-6·(2t - 3)',
       subEquation: '(−6) × (2t)',
       cards: [
@@ -113,7 +111,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'НА ВТОРОЕ',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 1,
       topExpressionOverride: '-6·(2t - 3)',
       subEquation: '(−6) × (−3)',
       cards: [
@@ -131,7 +128,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'ДВА МИНУСА',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 1,
       topExpressionOverride: '-6·(2t - 3)',
       subEquation: '(−) × (−) = +',
       cards: [
@@ -151,7 +147,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'ПЛЮС 18',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 1,
       topExpressionOverride: '-6·(2t - 3)',
       subEquation: '(−6) × (−3)',
       cards: [
@@ -206,7 +201,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'ПЛЮС 5T',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 0,
       topExpressionOverride: '5·(t + 7)',
       subEquation: '5 × t',
       cards: [
@@ -226,7 +220,6 @@ export const PRESET_05_DISTRIBUTE: ScenarioManifest = {
       headlineAccent: 'ПЛЮС 35',
       accentMode: 'lime',
       action: 'show_distribution_arcs',
-      arcTermIndex: 1,
       topExpressionOverride: '5·(t + 7)',
       subEquation: '5 × 7',
       cards: [

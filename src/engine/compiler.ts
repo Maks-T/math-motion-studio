@@ -7,13 +7,15 @@ import {
   EvaluatedFrameState,
   L1ArcTransfer,
   L1CardKeyframe,
+  L1CrossArrow,
   L1Underline,
+  resolveManifestSubject,
   ScenarioManifest,
   ScenarioManifestSchema,
   ScenarioStep,
   SlotRect,
   STYLEBOOK,
-  TokenColor,
+  SubjectId,
   ValidationIssue,
 } from './dsl';
 
@@ -39,8 +41,25 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+const SUBSCRIPT_TO_ASCII: Record<string, string> = {
+  '₀': '0',
+  '₁': '1',
+  '₂': '2',
+  '₃': '3',
+  '₄': '4',
+  '₅': '5',
+  '₆': '6',
+  '₇': '7',
+  '₈': '8',
+  '₉': '9',
+};
+
+export function subscriptToAscii(raw: string): string {
+  return raw.replace(/[₀₁₂₃₄₅₆₇₈₉]/g, (ch) => SUBSCRIPT_TO_ASCII[ch] ?? ch);
+}
+
 /**
- * Normalize typography symbols (hyphen -> unicode minus, * -> ·) for clean math display.
+ * Normalize typography symbols (hyphen -> unicode minus, * -> ·) for clean math/chem display.
  */
 export function normalizeMathText(raw: string): string {
   return raw
@@ -116,16 +135,13 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
 
     if (ch === '+' || ch === '-') {
       const displaySign = ch === '-' ? '−' : '+';
-      // Look ahead past spaces
       let nextIdx = i + 1;
       while (nextIdx < normalized.length && normalized[nextIdx] === ' ') nextIdx++;
       const nextCh = normalized[nextIdx] ?? '';
 
-      // Check if this is a leading multiplier like "-1·(" or "-6(" or "-5a("
       const prevToken = tokens[tokens.length - 1];
       const isRightBeforeBracket = nextCh === '(';
 
-      // Check if this is a "+3x" hidden plus directly after '('
       if (ch === '+' && prevToken?.text === '(') {
         tokens.push({
           id: `t${idCounter++}`,
@@ -139,13 +155,11 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
         continue;
       }
 
-      // Check if negative number multiplier directly before · or ( at start (e.g. "-1·(" or "-6(")
       if (
         ch === '-' &&
         (!prevToken || prevToken.text === '(' || prevToken.type === 'sign') &&
         (isDigit(nextCh) || isLetter(nextCh))
       ) {
-        // Peek ahead to see if followed immediately by · or (
         let end = nextIdx;
         let hasVar = false;
         while (
@@ -170,7 +184,6 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
           i = end;
           continue;
         }
-        // Otherwise if standalone negative term at start
         const termText = `−${normalized.slice(nextIdx, end)}`;
         tokens.push({
           id: `t${idCounter++}`,
@@ -183,20 +196,18 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
         continue;
       }
 
-      // Sign before bracket (e.g. "5 - (3x - 2)" or "-(3x - 2)")
       if (isRightBeforeBracket) {
         tokens.push({
           id: `t${idCounter++}`,
           text: displaySign,
           type: 'sign',
-          color: ch === '-' ? 'lime' : 'lime',
+          color: 'lime',
           insideBracket,
         });
         i++;
         continue;
       }
 
-      // Sign inside or between terms: color matches the following term (orange for const, purple for var)
       let lookEnd = nextIdx;
       let nextHasVar = false;
       while (
@@ -253,7 +264,6 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
       continue;
     }
 
-    // Fallback punctuation / equals
     tokens.push({
       id: `t${idCounter++}`,
       text: ch,
@@ -265,6 +275,252 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
   }
 
   return tokens;
+}
+
+/**
+ * Tokenize a chemistry expression into typed L1 BaseTokens supporting:
+ *  - Mr(...) / Ar(...) prefixes
+ *  - Leading coefficients before formulas (e.g. "2" in "2H₂O" or "3" in "3H") -> lime
+ *  - Chemical element symbols ("H", "O", "Al", "S", "P", "C", "Fe", ...) -> purple (Lab Sky in Chem theme)
+ *  - Attached Roman numeral / unknown valence in brackets: "P[V]", "O[II]", "S[x]"
+ *  - Subscripts after elements or ")": Unicode "₂₃₄", ASCII "Al2(SO4)3", or "_3"
+ *    - Subscript after element -> orange (Amber Gold in Chem theme)
+ *    - Subscript after ")" (group multiplier like ")₃") -> lime (Electric Mint in Chem theme)
+ */
+export function tokenizeChemistryExpression(rawExpr: string): BaseToken[] {
+  const src = rawExpr.replace(/×/g, '·').replace(/\*/g, '·').trim();
+  const tokens: BaseToken[] = [];
+  let i = 0;
+  let idCounter = 1;
+  let groupDepth = 0;
+  const openStack: Array<'func' | 'group'> = [];
+
+  const isUpper = (ch: string) => /[A-Z]/.test(ch);
+  const isLower = (ch: string) => /[a-z]/.test(ch);
+  const isAsciiDigit = (ch: string) => /[0-9]/.test(ch);
+  const isUnicodeSub = (ch: string) => /[₀₁₂₃₄₅₆₇₈₉]/.test(ch);
+
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === ' ') {
+      i++;
+      continue;
+    }
+
+    // Mr( or Ar( prefix
+    if ((src.slice(i, i + 2) === 'Mr' || src.slice(i, i + 2) === 'Ar') && src[i + 2] === '(') {
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: src.slice(i, i + 2),
+        type: 'operator',
+        color: 'white',
+        insideBracket: groupDepth > 0,
+      });
+      i += 2;
+      continue;
+    }
+
+    if (ch === '(') {
+      const prev = tokens[tokens.length - 1];
+      const isFuncWrapper = prev?.text === 'Mr' || prev?.text === 'Ar';
+      openStack.push(isFuncWrapper ? 'func' : 'group');
+      if (!isFuncWrapper) groupDepth++;
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: '(',
+        type: 'bracket',
+        color: 'white',
+        insideBracket: false,
+      });
+      i++;
+      continue;
+    }
+
+    if (ch === ')') {
+      const popped = openStack.pop();
+      if (popped === 'group' && groupDepth > 0) groupDepth--;
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: ')',
+        type: 'bracket',
+        color: 'white',
+        insideBracket: false,
+      });
+      i++;
+      continue;
+    }
+
+    // Explicit subscript prefix "_" (e.g. "S[x]O[II]_3" or "(SO4)_3")
+    if (ch === '_') {
+      let end = i + 1;
+      while (end < src.length && (isAsciiDigit(src[end]) || isUnicodeSub(src[end]) || /[xy]/i.test(src[end]))) {
+        end++;
+      }
+      const subText = subscriptToAscii(src.slice(i + 1, end));
+      const prev = tokens[tokens.length - 1];
+      const isAfterCloseBracket = prev?.text === ')';
+      if (subText) {
+        tokens.push({
+          id: `t${idCounter++}`,
+          text: subText,
+          type: 'subscript',
+          color: isAfterCloseBracket ? 'lime' : 'orange',
+          insideBracket: groupDepth > 0,
+          isSubscript: true,
+        });
+      }
+      i = end;
+      continue;
+    }
+
+    // Unicode subscripts directly (e.g. "H₂SO₄", "Al₂(SO₄)₃")
+    if (isUnicodeSub(ch)) {
+      let end = i;
+      while (end < src.length && isUnicodeSub(src[end])) end++;
+      const subText = subscriptToAscii(src.slice(i, end));
+      const prev = tokens[tokens.length - 1];
+      const isAfterCloseBracket = prev?.text === ')';
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: subText,
+        type: 'subscript',
+        color: isAfterCloseBracket ? 'lime' : 'orange',
+        insideBracket: groupDepth > 0,
+        isSubscript: true,
+      });
+      i = end;
+      continue;
+    }
+
+    // ASCII digits: subscript if directly following an element or ")", otherwise coefficient/constant
+    if (isAsciiDigit(ch)) {
+      let end = i;
+      while (end < src.length && isAsciiDigit(src[end])) end++;
+      const numText = src.slice(i, end);
+      const prev = tokens[tokens.length - 1];
+      const isAfterElement = prev?.type === 'element';
+      const isAfterCloseBracket = prev?.text === ')';
+
+      if (isAfterElement || isAfterCloseBracket) {
+        tokens.push({
+          id: `t${idCounter++}`,
+          text: numText,
+          type: 'subscript',
+          color: isAfterCloseBracket ? 'lime' : 'orange',
+          insideBracket: groupDepth > 0,
+          isSubscript: true,
+        });
+      } else {
+        // Check if followed by an element or '(' => stoichiometric coefficient (e.g. "2H2O", "3H")
+        let nextIdx = end;
+        while (nextIdx < src.length && src[nextIdx] === ' ') nextIdx++;
+        const nextCh = src[nextIdx] ?? '';
+        const isCoeff = isUpper(nextCh) || nextCh === '(';
+        tokens.push({
+          id: `t${idCounter++}`,
+          text: numText,
+          type: isCoeff ? 'coefficient' : 'constant',
+          color: isCoeff ? 'lime' : 'orange',
+          insideBracket: groupDepth > 0,
+        });
+      }
+      i = end;
+      continue;
+    }
+
+    // Chemical element symbol: Uppercase + optional lowercase (e.g. Al, Fe, Cl, H, O, S, P, C, N)
+    if (isUpper(ch)) {
+      let end = i + 1;
+      if (end < src.length && isLower(src[end])) {
+        end++;
+      }
+      const sym = src.slice(i, end);
+      let valence: string | undefined;
+      let valenceColor: BaseToken['valenceColor'];
+
+      // Optional valence annotation right after element: P[V], O[II], S[x]
+      if (src[end] === '[') {
+        const closeBracket = src.indexOf(']', end + 1);
+        if (closeBracket !== -1) {
+          valence = src.slice(end + 1, closeBracket).trim();
+          valenceColor =
+            valence.toLowerCase() === 'x' || valence === '?' ? 'lime' : 'orange';
+          end = closeBracket + 1;
+        }
+      }
+
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: sym,
+        type: 'element',
+        color: 'purple',
+        insideBracket: groupDepth > 0,
+        valence,
+        valenceColor,
+      });
+      i = end;
+      continue;
+    }
+
+    // Arrow "->"
+    if (ch === '-' && src[i + 1] === '>') {
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: '→',
+        type: 'operator',
+        color: 'lime',
+        insideBracket: groupDepth > 0,
+      });
+      i += 2;
+      continue;
+    }
+
+    // Operators & punctuation (+, =, →, ·, :, vs, etc.)
+    if (ch === '+' || ch === '=' || ch === '→' || ch === '·' || ch === ':' || ch === '≠') {
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: ch,
+        type: 'operator',
+        color: ch === '→' || ch === '≠' ? 'lime' : 'white',
+        insideBracket: groupDepth > 0,
+      });
+      i++;
+      continue;
+    }
+
+    // Word / Cyrillic / Latin lowercase token (e.g. "и", "vs")
+    if (/[a-zа-яА-ЯёЁ]/.test(ch)) {
+      let end = i;
+      while (end < src.length && /[a-zа-яА-ЯёЁ]/.test(src[end])) end++;
+      tokens.push({
+        id: `t${idCounter++}`,
+        text: src.slice(i, end),
+        type: 'operator',
+        color: 'white',
+        insideBracket: groupDepth > 0,
+      });
+      i = end;
+      continue;
+    }
+
+    tokens.push({
+      id: `t${idCounter++}`,
+      text: ch,
+      type: 'operator',
+      color: 'white',
+      insideBracket: groupDepth > 0,
+    });
+    i++;
+  }
+
+  return tokens;
+}
+
+export function tokenizeForSubject(rawExpr: string, subject: SubjectId): BaseToken[] {
+  if (subject === 'chemistry') {
+    return tokenizeChemistryExpression(rawExpr);
+  }
+  return tokenizeExpression(rawExpr);
 }
 
 /**
@@ -287,7 +543,7 @@ export function computeCardSlots(
     if (cleanLen === 2) return 250;
     if (cleanLen === 3) return 312;
     if (cleanLen === 4) return 350;
-    return Math.min(420, 150 + cleanLen * 46);
+    return Math.min(440, 150 + cleanLen * 44);
   });
 
   const totalWidth =
@@ -319,38 +575,60 @@ export function computeCardSlots(
 
 /**
  * Find the best matching BaseToken index for a symbolic target descriptor
- * (e.g. 'minus_bracket', 'factor', '3x', '-2', '2').
+ * (e.g. 'minus_bracket', 'factor', '3x', '-2', 'bracket_subscript', 'O', '3').
  */
 export function findBaseTokenIndex(tokens: BaseToken[], target?: string): number {
   if (!target || tokens.length === 0) return -1;
-  const norm = target.toLowerCase().replace(/−/g, '-').replace(/\s+/g, '');
+  const norm = subscriptToAscii(target).toLowerCase().replace(/−/g, '-').replace(/\s+/g, '');
 
   if (norm === 'minus_bracket' || norm === 'leading_minus' || norm === 'sign') {
     const idx = tokens.findIndex(
       (t, idx) =>
-        (t.type === 'sign' || t.type === 'multiplier') &&
+        (t.type === 'sign' || t.type === 'multiplier' || t.type === 'coefficient') &&
         !t.insideBracket &&
-        (tokens[idx + 1]?.text === '(' || tokens[idx + 1]?.text === '·')
+        (tokens[idx + 1]?.text === '(' ||
+          tokens[idx + 1]?.text === '·' ||
+          tokens[idx + 1]?.type === 'element')
     );
     if (idx !== -1) return idx;
     return tokens.findIndex((t) => t.color === 'lime');
   }
 
+  if (norm === 'bracket_subscript' || norm === 'outer_index') {
+    const idx = tokens.findIndex(
+      (t, i) => t.type === 'subscript' && i > 0 && tokens[i - 1]?.text === ')'
+    );
+    if (idx !== -1) return idx;
+  }
+
+  if (norm === 'coefficient' || norm === 'coeff') {
+    const idx = tokens.findIndex((t) => t.type === 'coefficient');
+    if (idx !== -1) return idx;
+  }
+
   if (norm === 'factor' || norm === 'multiplier' || norm === '-1') {
-    const idx = tokens.findIndex((t) => t.type === 'multiplier' || t.color === 'lime');
+    const idx = tokens.findIndex(
+      (t) => t.type === 'multiplier' || t.type === 'coefficient' || t.color === 'lime'
+    );
     if (idx !== -1) return idx;
   }
 
   // Exact match on normalized text
   const exact = tokens.findIndex(
-    (t) => t.text.toLowerCase().replace(/−/g, '-').replace(/\s+/g, '') === norm
+    (t) => subscriptToAscii(t.text).toLowerCase().replace(/−/g, '-').replace(/\s+/g, '') === norm
   );
   if (exact !== -1) return exact;
+
+  // Match by valence label (e.g. target 'x' matches element with valence 'x')
+  const byValence = tokens.findIndex(
+    (t) => t.valence && t.valence.toLowerCase() === norm
+  );
+  if (byValence !== -1) return byValence;
 
   // Stripped sign match (e.g. target '-2' matches token '2' preceded by '−')
   const stripped = norm.replace(/^[+-]/, '');
   const byValue = tokens.findIndex(
-    (t) => t.text.toLowerCase().replace(/−/g, '-').replace(/\s+/g, '') === stripped
+    (t) => subscriptToAscii(t.text).toLowerCase().replace(/−/g, '-').replace(/\s+/g, '') === stripped
   );
   if (byValue !== -1) return byValue;
 
@@ -379,12 +657,13 @@ export function validateManifest(input: unknown): {
   }
 
   const manifest = parsed.data;
-  const baseTokens = tokenizeExpression(manifest.baseExpression);
+  const subject = resolveManifestSubject(manifest);
+  const baseTokens = tokenizeForSubject(manifest.baseExpression, subject);
 
   if (baseTokens.length === 0) {
     issues.push({
       severity: 'error',
-      message: 'Базовое выражение не содержит распознаваемых математических токенов.',
+      message: 'Базовое выражение не содержит распознаваемых токенов.',
     });
   }
 
@@ -407,10 +686,9 @@ export function validateManifest(input: unknown): {
     }
     prevEnd = step.endTime;
 
-    // Semantic token check when step targets a specific token in the base expression or L1 card ID
     if (step.target && step.action !== 'show_final_answer' && step.action !== 'intro') {
       const stepTokens = step.topExpressionOverride
-        ? tokenizeExpression(step.topExpressionOverride)
+        ? tokenizeForSubject(step.topExpressionOverride, subject)
         : baseTokens;
       const foundInExpr = findBaseTokenIndex(stepTokens, step.target) !== -1;
       const foundInCards = Boolean(step.cards?.some((c) => c.id === step.target));
@@ -428,8 +706,7 @@ export function validateManifest(input: unknown): {
 }
 
 /**
- * Infer default cards if an L3 step doesn't explicitly list cards
- * (used when the LLM Director emits pure high-level L3 manifests).
+ * Infer default cards if an L3 step doesn't explicitly list cards.
  */
 function inferCardsForStep(
   step: ScenarioStep,
@@ -443,12 +720,19 @@ function inferCardsForStep(
     }));
   }
 
-  if (step.action === 'intro' || step.action === 'highlight_sign' || step.action === 'highlight_terms' || step.action === 'show_wrong_branch') {
+  if (
+    step.action === 'intro' ||
+    step.action === 'highlight_sign' ||
+    step.action === 'highlight_terms' ||
+    step.action === 'show_wrong_branch' ||
+    step.action === 'show_valence' ||
+    step.action === 'cross_valence' ||
+    step.action === 'expand_brackets'
+  ) {
     return [];
   }
 
   if (step.action === 'group_terms' && step.terms && step.terms.length >= 2 && prevCards.length >= 2) {
-    // Move matching terms adjacent at the front
     const norm = (s: string) => s.replace(/−/g, '-').replace(/\s+/g, '');
     const wanted = new Set(step.terms.map(norm));
     const grouped = prevCards.filter((c) => wanted.has(norm(c.text)));
@@ -467,11 +751,10 @@ function inferCardsForStep(
     }));
   }
 
-  // Fallback: turn non-bracket terms from baseTokens into cards
   const derived: CardDescriptor[] = [];
   for (let i = 0; i < baseTokens.length; i++) {
     const t = baseTokens[i];
-    if (t.type === 'constant' || t.type === 'variable') {
+    if (t.type === 'constant' || t.type === 'variable' || t.type === 'element') {
       const prev = baseTokens[i - 1];
       const prefix = prev && prev.type === 'sign' ? `${prev.text} ` : '';
       derived.push({
@@ -489,6 +772,7 @@ function inferCardsForStep(
  */
 export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
   const { issues } = validateManifest(manifest);
+  const subject = resolveManifestSubject(manifest);
   const compiledSteps: CompiledStep[] = [];
 
   let prevCards: CardDescriptor[] = [];
@@ -497,7 +781,7 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
   for (let idx = 0; idx < manifest.steps.length; idx++) {
     const step = manifest.steps[idx];
     const exprText = step.topExpressionOverride ?? manifest.baseExpression;
-    const baseTokens = tokenizeExpression(exprText);
+    const baseTokens = tokenizeForSubject(exprText, subject);
 
     const activeCards = inferCardsForStep(step, prevCards, baseTokens).map((c) => ({
       ...c,
@@ -519,16 +803,90 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
           annotationColor: 'lime',
         });
       }
+    } else if (step.action === 'show_valence') {
+      const tIdx = step.target ? findBaseTokenIndex(baseTokens, step.target) : -1;
+      if (tIdx !== -1) {
+        underlines.push({
+          tokenIndex: tIdx,
+          color: baseTokens[tIdx].valenceColor ?? 'lime',
+          annotation: step.annotationText,
+          annotationColor: baseTokens[tIdx].valenceColor ?? 'lime',
+        });
+      } else {
+        baseTokens.forEach((t, ti) => {
+          if (t.valence) {
+            underlines.push({
+              tokenIndex: ti,
+              color: t.valenceColor ?? 'orange',
+              annotation: ti === 0 ? step.annotationText : undefined,
+              annotationColor: 'lime',
+            });
+          }
+        });
+      }
+    } else if (step.action === 'expand_brackets') {
+      const outerIdx = findBaseTokenIndex(baseTokens, step.target ?? 'bracket_subscript');
+      if (outerIdx !== -1) {
+        underlines.push({
+          tokenIndex: outerIdx,
+          color: 'lime',
+          annotation: step.annotationText,
+          annotationColor: 'lime',
+        });
+      }
+    } else if (step.action === 'substitute_mass' || step.action === 'simplify_indices') {
+      if (step.target) {
+        const tIdx = findBaseTokenIndex(baseTokens, step.target);
+        if (tIdx !== -1) {
+          underlines.push({
+            tokenIndex: tIdx,
+            color: baseTokens[tIdx].color,
+            annotation: step.annotationText,
+            annotationColor: 'lime',
+          });
+        }
+      } else {
+        const indices = baseTokens
+          .map((t, i) =>
+            step.action === 'simplify_indices'
+              ? t.type === 'subscript'
+                ? i
+                : -1
+              : t.type === 'element'
+              ? i
+              : -1
+          )
+          .filter((i) => i !== -1);
+        indices.forEach((ti, pos) => {
+          underlines.push({
+            tokenIndex: ti,
+            color: step.action === 'simplify_indices' ? 'lime' : baseTokens[ti].color,
+            annotation: pos === 0 ? step.annotationText : undefined,
+            annotationColor: 'lime',
+          });
+        });
+      }
     } else if (step.action === 'highlight_terms' || step.action === 'show_distribution_arcs') {
       const insideTermIndices = baseTokens
-        .map((t, i) => (t.insideBracket && (t.type === 'variable' || t.type === 'constant') ? i : -1))
+        .map((t, i) =>
+          t.insideBracket &&
+          (t.type === 'variable' || t.type === 'constant' || t.type === 'element')
+            ? i
+            : -1
+        )
         .filter((i) => i !== -1);
-      const onlyTerm = step.action === 'show_distribution_arcs' ? step.arcTermIndex : undefined;
-      insideTermIndices.forEach((ti, pos) => {
-        if (onlyTerm !== undefined && pos !== onlyTerm) return;
+      const chosen =
+        insideTermIndices.length > 0
+          ? insideTermIndices
+          : baseTokens
+              .map((t, i) => (t.type === 'element' || t.type === 'subscript' ? i : -1))
+              .filter((i) => i !== -1);
+      chosen.forEach((ti, pos) => {
         underlines.push({
           tokenIndex: ti,
           color: baseTokens[ti].color,
+          annotation: pos === 0 ? step.annotationText : undefined,
+          annotationColor: baseTokens[ti].color,
         });
       });
     } else if (step.action === 'reveal_hidden_plus') {
@@ -567,7 +925,6 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
     const arcs: L1ArcTransfer[] = [];
     if (step.action === 'apply_distributive_minus') {
       const signIdx = findBaseTokenIndex(baseTokens, 'minus_bracket');
-      // Target card is either specified by target or the newest/changed card
       let cardIdx = activeCards.findIndex((c) => c.id === step.target);
       if (cardIdx === -1) {
         cardIdx = activeCards.findIndex((c) => {
@@ -586,14 +943,41 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
           direction: 'under',
         });
       }
-    } else if (step.action === 'show_distribution_arcs') {
-      const multIdx = findBaseTokenIndex(baseTokens, 'factor');
-      const insideIndices = baseTokens
-        .map((t, i) => (t.insideBracket && (t.type === 'variable' || t.type === 'constant') ? i : -1))
+    } else if (step.action === 'expand_brackets') {
+      // Draw over-arcs from outer bracket subscript (e.g. 3 in Al₂(SO₄)₃) to every element inside brackets
+      const outerIdx = findBaseTokenIndex(baseTokens, step.target ?? 'bracket_subscript');
+      const insideElements = baseTokens
+        .map((t, i) => (t.insideBracket && t.type === 'element' ? i : -1))
         .filter((i) => i !== -1);
+      if (outerIdx !== -1) {
+        insideElements.forEach((ti) => {
+          arcs.push({
+            fromTokenIndex: outerIdx,
+            toTarget: 'topToken',
+            toIndex: ti,
+            color: 'lime',
+            direction: 'over',
+          });
+        });
+      }
+    } else if (step.action === 'show_distribution_arcs') {
+      const multIdx = findBaseTokenIndex(baseTokens, step.target ?? 'factor');
+      const insideIndices = baseTokens
+        .map((t, i) =>
+          t.insideBracket &&
+          (t.type === 'variable' || t.type === 'constant' || t.type === 'element')
+            ? i
+            : -1
+        )
+        .filter((i) => i !== -1);
+      const targets =
+        insideIndices.length > 0
+          ? insideIndices
+          : baseTokens
+              .map((t, i) => (t.type === 'element' && i !== multIdx ? i : -1))
+              .filter((i) => i !== -1);
       if (multIdx !== -1) {
-        insideIndices.forEach((ti, pos) => {
-          if (step.arcTermIndex !== undefined && pos !== step.arcTermIndex) return;
+        targets.forEach((ti) => {
           arcs.push({
             fromTokenIndex: multIdx,
             toTarget: 'topToken',
@@ -617,7 +1001,31 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
       }
     }
 
-    // Build L1 Card Keyframes (computing fromSlot -> toSlot, parabolic arcOffsetY, morph transitions)
+    // Build L1 Cross-Over Valence Arrows ("крест-накрест", e.g. P[V] O[II] -> P₂O₅)
+    const crossArrows: L1CrossArrow[] = [];
+    if (step.action === 'cross_valence') {
+      const elemIndices = baseTokens
+        .map((t, i) => (t.type === 'element' ? i : -1))
+        .filter((i) => i !== -1);
+      if (elemIndices.length >= 2) {
+        const leftEl = elemIndices[0];
+        const rightEl = elemIndices[1];
+        crossArrows.push({
+          fromTokenIndex: leftEl,
+          toTokenIndex: rightEl,
+          color: 'lime',
+          label: baseTokens[leftEl].valence,
+        });
+        crossArrows.push({
+          fromTokenIndex: rightEl,
+          toTokenIndex: leftEl,
+          color: 'orange',
+          label: baseTokens[rightEl].valence,
+        });
+      }
+    }
+
+    // Build L1 Card Keyframes
     const cardKeyframes: L1CardKeyframe[] = [];
     const fadeOutMorphCards: L1CardKeyframe[] = [];
 
@@ -628,7 +1036,6 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
       }
     });
 
-    // Detect if two previous cards merged into one card (collect_constants / morph)
     const activeIdSet = new Set(activeCards.map((c) => c.id));
     const disappearedPrev = prevCards
       .map((c, i) => ({ card: c, slot: prevSlots[i], index: i }))
@@ -648,7 +1055,6 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
           orderChanged &&
           (step.action === 'group_terms' || step.action === 'swap_terms')
         ) {
-          // Parabolic dance: card moving left lifts UP (-135px), card moving right drops DOWN (+135px)
           arcOffsetY = toSlot.x < existing.slot.x ? -135 : 135;
         }
 
@@ -676,9 +1082,9 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
         disappearedPrev.length >= 2 &&
         step.transitionStyle !== 'fade'
       ) {
-        // Morph merge: previous two cards converge into this new slot
+        const lastDisappeared = disappearedPrev[disappearedPrev.length - 1];
         const mergedCenterX =
-          (disappearedPrev[0].slot.x + disappearedPrev[1].slot.x + disappearedPrev[1].slot.width) / 2;
+          (disappearedPrev[0].slot.x + lastDisappeared.slot.x + lastDisappeared.slot.width) / 2;
         const fromSlot: SlotRect = {
           x: mergedCenterX - toSlot.width / 2,
           y: toSlot.y,
@@ -716,7 +1122,6 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
           });
         }
       } else {
-        // Newly spawned card (drop down from expression or pop/fade in)
         const startYOffset = step.transitionStyle === 'fade' ? 0 : -110;
         cardKeyframes.push({
           id: card.id,
@@ -753,6 +1158,7 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
       baseTokens,
       underlines,
       arcs,
+      crossArrows,
       cards: cardKeyframes,
       wrongBranch,
       subEquation: step.subEquation ? normalizeMathText(step.subEquation) : undefined,
@@ -804,14 +1210,12 @@ export function evaluateTimelineAt(
     Math.min(1, (clampedTime - compiledStep.step.startTime) / stepDur)
   );
 
-  // Motion timing inside each step: snappy 0..0.42s transition, then clean hold for readability
   const motionNorm = Math.min(1, (clampedTime - compiledStep.step.startTime) / Math.min(0.65, stepDur * 0.65));
   const moveT = easeInOutCubic(motionNorm);
   const popT = easeOutCubic(Math.min(1, motionNorm * 1.25));
 
   const evaluatedCards: EvaluatedCard[] = [];
 
-  // Render fading-out morph source cards first (if collect_constants)
   if (compiledStep.fadeOutMorphCards) {
     const mergeT = easeInOutCubic(Math.min(1, stepProgress / 0.42));
     if (mergeT < 0.99) {
@@ -833,7 +1237,6 @@ export function evaluateTimelineAt(
   }
 
   for (const kf of compiledStep.cards) {
-    // If card has a sign flip (fromText -> text), flip cleanly right when the arc badge arrives (~0.45)
     let displayText = kf.text;
     let flipScale = 1;
     if (kf.fromText && kf.fromText !== kf.text) {
@@ -877,6 +1280,7 @@ export function evaluateTimelineAt(
   const arcProgress = easeInOutCubic(Math.min(1, stepProgress / 0.55));
   const underlineProgress = easeOutCubic(Math.min(1, stepProgress / 0.28));
   const wrongCrossProgress = easeOutCubic(Math.max(0, Math.min(1, (stepProgress - 0.22) / 0.28)));
+  const crossArrowProgress = easeInOutCubic(Math.min(1, stepProgress / 0.58));
 
   return {
     timeSec: clampedTime,
@@ -888,5 +1292,6 @@ export function evaluateTimelineAt(
     arcProgress,
     underlineProgress,
     wrongCrossProgress,
+    crossArrowProgress,
   };
 }

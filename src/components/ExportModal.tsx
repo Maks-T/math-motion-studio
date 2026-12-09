@@ -166,7 +166,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               type="button"
               disabled={isExporting}
               onClick={handleRenderVideo}
-              className="w-full inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold bg-[#D4F32A] hover:bg-[#c5e41f] disabled:opacity-60 text-[#0B0C10] rounded-md transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold bg-[var(--studio-accent)] hover:bg-[var(--studio-accent-hover)] disabled:opacity-60 text-[#07131A] rounded-md transition-colors"
             >
               <Film className="w-4 h-4" />
               {isExporting ? 'Рендеринг видео...' : 'Скачать MP4 (WebCodecs + mp4-muxer)'}
@@ -176,7 +176,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div className="space-y-1.5">
                 <div className="w-full h-1.5 bg-[#1B1F2B] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#D4F32A] transition-all duration-150"
+                    className="h-full bg-[var(--studio-accent)] transition-all duration-150"
                     style={{ width: `${Math.round(progress * 100)}%` }}
                   />
                 </div>
@@ -190,7 +190,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             )}
 
             {doneFile && (
-              <div className="flex items-center gap-2 text-xs text-[#8FE097]">
+              <div className="flex items-center gap-2 text-xs text-[#2EE6B8]">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Файл сохранён: {doneFile}</span>
               </div>
@@ -198,7 +198,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             {error && (
               <div className="flex items-center gap-2 text-xs text-[#F5A8A8]">
-                <AlertCircle className="w-4 h-4 text-[#F06464] shrink-0" />
+                <AlertCircle className="w-4 h-4 text-[#FF5D6C] shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -215,7 +215,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 onClick={handleDownloadManifest}
                 className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-medium text-[#D6DBE7] bg-[#181C26] hover:bg-[#222837] border border-[#262C3D] rounded-md transition-colors whitespace-nowrap"
               >
-                <FileJson className="w-3.5 h-3.5 text-[#9F8DF7]" />
+                <FileJson className="w-3.5 h-3.5 text-[var(--studio-secondary)]" />
                 manifest.json
               </button>
               <button
@@ -223,7 +223,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 onClick={handleDownloadTimestamps}
                 className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-medium text-[#D6DBE7] bg-[#181C26] hover:bg-[#222837] border border-[#262C3D] rounded-md transition-colors whitespace-nowrap"
               >
-                <Clock className="w-3.5 h-3.5 text-[#F6A665]" />
+                <Clock className="w-3.5 h-3.5 text-[#FFBE42]" />
                 timestamps
               </button>
               <button
@@ -231,7 +231,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 onClick={handleDownloadShortsPy}
                 className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-medium text-[#D6DBE7] bg-[#181C26] hover:bg-[#222837] border border-[#262C3D] rounded-md transition-colors whitespace-nowrap"
               >
-                <Terminal className="w-3.5 h-3.5 text-[#D4F32A]" />
+                <Terminal className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                 shorts.py
               </button>
             </div>

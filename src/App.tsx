@@ -1,9 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
-import { ScenarioManifest, ScenarioStep } from './engine/dsl';
+import {
+  getSubjectTheme,
+  ScenarioManifest,
+  ScenarioStep,
+  SUBJECT_THEMES,
+  SubjectId,
+} from './engine/dsl';
 import { compileManifest } from './engine/compiler';
 import {
-  PRESET_01_MINUS_BRACKET,
+  CHEM_04_MR_AL2SO43,
   SCRIPT_LIBRARY,
   ScriptLibraryItem,
 } from './engine/presets';
@@ -26,7 +32,7 @@ import { ExportModal } from './components/ExportModal';
 
 type WorkspaceTab = 'studio' | 'library' | 'director' | 'dsl';
 
-const STORAGE_KEY = 'mathmotion_studio_active_manifest_v1';
+const STORAGE_KEY = 'mathmotion_studio_active_manifest_v2';
 
 declare global {
   interface Window {
@@ -47,7 +53,7 @@ function loadInitialManifest(): ScenarioManifest {
   } catch {
     // Ignore invalid storage
   }
-  return PRESET_01_MINUS_BRACKET;
+  return CHEM_04_MR_AL2SO43;
 }
 
 async function fileToBase64(blob: Blob): Promise<string> {
@@ -67,7 +73,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('studio');
   const [manifest, setManifest] = useState<ScenarioManifest>(loadInitialManifest);
   const [selectedStepId, setSelectedStepId] = useState<string>(
-    () => loadInitialManifest().steps[0]?.id ?? 's1'
+    () => loadInitialManifest().steps[0]?.id ?? 'c4_1'
   );
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -90,18 +96,29 @@ export default function App() {
     expression: string;
     script: string;
     title: string;
-  }>({
-    expression: manifest.baseExpression,
-    script: manifest.script,
-    title: manifest.title,
-  });
+    subject: SubjectId;
+  }>(() => ({
+    expression: loadInitialManifest().baseExpression,
+    script: loadInitialManifest().script,
+    title: loadInitialManifest().title,
+    subject: getSubjectTheme(loadInitialManifest()).id,
+  }));
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastTickRef = useRef<number>(0);
 
-  // Compile L3 -> L2 -> L1 deterministically
+  // Active subject theme & compiled timeline
+  const activeTheme = useMemo(() => getSubjectTheme(manifest), [manifest]);
   const timeline = useMemo(() => compileManifest(manifest), [manifest]);
+
+  // Sync studio UI accent tokens with active subject theme
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--studio-accent', activeTheme.uiAccent);
+    root.style.setProperty('--studio-accent-hover', activeTheme.uiAccentHover);
+    root.style.setProperty('--studio-secondary', activeTheme.uiSecondary);
+  }, [activeTheme]);
 
   // Persist manifest changes
   useEffect(() => {
@@ -112,7 +129,6 @@ export default function App() {
     }
   }, [manifest]);
 
-  // Effective audio URL: uploaded audio takes precedence over preset audioUrl
   const effectiveAudioUrl = audioObjectUrl ?? manifest.audioUrl ?? null;
 
   // Decode audio waveform & VAD segments whenever effectiveAudioUrl changes
@@ -151,7 +167,6 @@ export default function App() {
         setSpeechSegments(segments);
         setDecodedDuration(audioBuffer.duration);
       } catch {
-        // Fallback gracefully to synthetic guide waveform
         if (!cancelled) {
           setRealWaveformPeaks(null);
           setSpeechSegments([]);
@@ -169,21 +184,18 @@ export default function App() {
     return generateGuideWaveformPeaks(manifest.steps, 210);
   }, [realWaveformPeaks, manifest.steps]);
 
-  // Keep selectedStepId valid when switching projects
   useEffect(() => {
     if (!manifest.steps.some((s) => s.id === selectedStepId)) {
       setSelectedStepId(manifest.steps[0]?.id ?? '');
     }
   }, [manifest.steps, selectedStepId]);
 
-  // Sync mute on audio element
   useEffect(() => {
     if (audioElRef.current) {
       audioElRef.current.muted = isMuted;
     }
   }, [isMuted]);
 
-  // Seek helper syncing both time state and <audio> element
   const handleSeek = useCallback(
     (timeSec: number) => {
       const clamped = Math.max(0, Math.min(timeline.duration, timeSec));
@@ -205,7 +217,7 @@ export default function App() {
     [timeline.duration, timeline.manifest.steps, effectiveAudioUrl]
   );
 
-  // Playback loop (audio-locked when real audio plays, otherwise rAF wall clock)
+  // Playback loop
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current !== null) {
@@ -262,7 +274,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, effectiveAudioUrl, timeline.duration]);
 
-  // Expose headless hooks for Stage 5 kaggle/shorts.py Playwright rendering
+  // Expose headless hooks for Playwright / FFmpeg rendering
   useEffect(() => {
     window.__MATHMOTION_SEEK__ = (t: number) => {
       setIsPlaying(false);
@@ -280,7 +292,7 @@ export default function App() {
     };
   }, [handleSeek]);
 
-  // Keyboard shortcuts (Space play/pause, Left/Right seek)
+  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -329,8 +341,7 @@ export default function App() {
       const target = manifest.steps.find((s) => s.id === stepId);
       if (target) {
         setIsPlaying(false);
-        // Jump slightly into the step so entrance animations have settled for editing
-        const offset = Math.min(0.45, (target.endTime - target.startTime) * 0.35);
+        const offset = Math.min(0.65, (target.endTime - target.startTime) * 0.45);
         handleSeek(target.startTime + offset);
       }
     }
@@ -355,6 +366,15 @@ export default function App() {
     setManifest((prev) => ({
       ...prev,
       steps: prev.steps.map((s) => (s.id === stepId ? { ...s, ...patch } : s)),
+    }));
+  };
+
+  const handleChangeSubject = (subject: SubjectId) => {
+    const theme = SUBJECT_THEMES[subject];
+    setManifest((prev) => ({
+      ...prev,
+      subject,
+      category: theme.categoryLabel,
     }));
   };
 
@@ -491,6 +511,7 @@ export default function App() {
       expression: item.expression,
       script: item.manifest.script,
       title: item.title,
+      subject: item.subject,
     });
     setActiveTab('director');
   };
@@ -517,8 +538,10 @@ export default function App() {
   ];
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0B0C10] text-[#E6E8EE] overflow-hidden">
-      {/* Hidden synced audio player */}
+    <div
+      data-subject={activeTheme.id}
+      className="h-screen w-screen flex flex-col bg-[#0B0C10] text-[#E6E8EE] overflow-hidden"
+    >
       {effectiveAudioUrl && (
         <audio ref={audioElRef} src={effectiveAudioUrl} preload="auto" />
       )}
@@ -554,7 +577,7 @@ export default function App() {
               >
                 {item.label}
                 {active && (
-                  <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#D4F32A]" />
+                  <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)]" />
                 )}
               </button>
             );
@@ -566,7 +589,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsExportOpen(true)}
-            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold bg-[#D4F32A] hover:bg-[#c5e41f] text-[#0B0C10] rounded-md transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold bg-[var(--studio-accent)] hover:bg-[var(--studio-accent-hover)] text-[#07131A] rounded-md transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             Экспорт MP4
@@ -580,6 +603,7 @@ export default function App() {
           <div className="w-full h-full min-h-0 grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)_350px] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
             <TimelinePanel
               manifest={manifest}
+              theme={activeTheme}
               library={SCRIPT_LIBRARY}
               currentTime={currentTime}
               duration={timeline.duration}
@@ -602,6 +626,7 @@ export default function App() {
 
             <CanvasPreview
               timeline={timeline}
+              theme={activeTheme}
               currentTime={currentTime}
               isPlaying={isPlaying}
               isMuted={isMuted}
@@ -619,10 +644,12 @@ export default function App() {
               stepIndex={selectedStepIndex}
               totalSteps={manifest.steps.length}
               baseExpression={manifest.baseExpression}
+              theme={activeTheme}
               validationIssues={timeline.validationIssues}
               onChangeBaseExpression={(expr) =>
                 setManifest((prev) => ({ ...prev, baseExpression: expr }))
               }
+              onChangeSubject={handleChangeSubject}
               onUpdateStep={handleUpdateStep}
               onDeleteStep={handleDeleteStep}
             />
@@ -640,10 +667,11 @@ export default function App() {
 
         {activeTab === 'director' && (
           <AiDirectorView
-            key={`${directorSeed.title}_${directorSeed.expression}`}
+            key={`${directorSeed.subject}_${directorSeed.title}_${directorSeed.expression}`}
             initialExpression={directorSeed.expression}
             initialScript={directorSeed.script}
             initialTitle={directorSeed.title}
+            initialSubject={directorSeed.subject}
             library={SCRIPT_LIBRARY}
             onApplyManifest={handleApplyNewManifest}
           />
@@ -657,7 +685,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Stage 5 Export Modal */}
       <ExportModal
         isOpen={isExportOpen}
         timeline={timeline}

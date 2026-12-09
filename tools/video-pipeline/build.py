@@ -43,7 +43,7 @@ def manifest(code,times=None,audio=None):
     if audio: m['audioUrl']=audio;m['referenceVideoUrl']=audio
     return m
 def q(s): return "'"+s.replace("\\","\\\\").replace("'","\\'")+"'"
-KEYS=['id','startTime','endTime','triggerWord','headlineWhite','headlineAccent','accentMode','action','target','terms','topExpressionOverride','wrongExpression','crossAt','annotationText','arcTermIndex','subEquation','belowCardsFormula','cards','transitionStyle','caption','captionAccent','captionAccentColored']
+KEYS=['id','startTime','endTime','triggerWord','headlineWhite','headlineAccent','accentMode','action','target','terms','topExpressionOverride','wrongExpression','crossAt','annotationText','subEquation','belowCardsFormula','cards','transitionStyle','caption','captionAccent','captionAccentColored']
 def ts(code,m):
     sc=SC[code];out=[]
     for s in m['steps']:

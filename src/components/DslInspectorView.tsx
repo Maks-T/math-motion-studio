@@ -72,7 +72,7 @@ export const DslInspectorView: React.FC<DslInspectorViewProps> = ({
             <button
               type="button"
               onClick={handleApply}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-semibold bg-[#D4F32A] hover:bg-[#c5e41f] text-[#0B0C10] rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-semibold bg-[var(--studio-accent)] hover:bg-[var(--studio-accent-hover)] text-[#07131A] rounded-md transition-colors whitespace-nowrap"
             >
               <Check className="w-3.5 h-3.5" />
               Применить JSON
@@ -81,13 +81,13 @@ export const DslInspectorView: React.FC<DslInspectorViewProps> = ({
         </div>
 
         {parseError && (
-          <div className="px-6 py-2.5 bg-[#F06464]/12 border-b border-[#F06464]/30 text-xs text-[#F5A8A8] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[#F06464] shrink-0" />
+          <div className="px-6 py-2.5 bg-[#FF5D6C]/12 border-b border-[#FF5D6C]/30 text-xs text-[#F5A8A8] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#FF5D6C] shrink-0" />
             <span>{parseError}</span>
           </div>
         )}
         {appliedNotice && (
-          <div className="px-6 py-2.5 bg-[#D4F32A]/10 border-b border-[#D4F32A]/30 text-xs text-[#D4F32A]">
+          <div className="px-6 py-2.5 bg-white/5 border-b border-[var(--studio-accent)]/30 text-xs text-[var(--studio-accent)]">
             {appliedNotice}
           </div>
         )}
@@ -108,7 +108,7 @@ export const DslInspectorView: React.FC<DslInspectorViewProps> = ({
             Скомпилированный граф L2 → L1 (AST Animation Compiler)
           </h2>
           <p className="text-xs text-[#8B93A7]">
-            Слоты плашек, параболические траектории, дуги переноса и токены выражения
+            Слоты плашек, параболические траектории, дуги переноса, крест-накрест и токены
           </p>
         </div>
 
@@ -122,7 +122,7 @@ export const DslInspectorView: React.FC<DslInspectorViewProps> = ({
                 </div>
                 <span className="text-[11px] font-mono tabular-nums text-[#8B93A7]">
                   {cs.step.startTime.toFixed(1)}–{cs.step.endTime.toFixed(1)}с ·{' '}
-                  <span className="text-[#9F8DF7]">{cs.step.action}</span>
+                  <span className="text-[var(--studio-secondary)]">{cs.step.action}</span>
                 </span>
               </div>
 
@@ -130,9 +130,14 @@ export const DslInspectorView: React.FC<DslInspectorViewProps> = ({
                 <span>Токенов: {cs.baseTokens.length}</span>
                 <span>Слотов L1: {cs.cards.length}</span>
                 <span>Дуг: {cs.arcs.length}</span>
+                {cs.crossArrows.length > 0 && (
+                  <span className="text-[var(--studio-accent)]">
+                    Крест-накрест: {cs.crossArrows.length}
+                  </span>
+                )}
                 <span>Подчёркиваний: {cs.underlines.length}</span>
                 {cs.wrongBranch && (
-                  <span className="text-[#F06464]">
+                  <span className="text-[#FF5D6C]">
                     cross_out({cs.wrongBranch.expression})
                   </span>
                 )}
