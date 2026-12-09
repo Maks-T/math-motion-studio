@@ -1,0 +1,222 @@
+# -*- coding: utf-8 -*-
+"""Scenario definitions: paragraphs -> sentences, and steps referencing sentence ranges (1-based, inclusive)."""
+import re
+COL={'P':'purple','O':'orange'}
+def cd(*specs):
+    out=[]
+    for s in specs:
+        c,t=s.split(':',1)
+        out.append(dict(id='c_'+re.sub(r'[^0-9a-zA-Z]+','',t.replace('−','m').replace('²','2').replace('³','3'))+c,text=t,color=COL[c]))
+    return out
+def S(id,a,b,white,acc,action,cap,capacc=None,col=True,**kw):
+    d=dict(id=id,s0=a,s1=b,headlineWhite=white,headlineAccent=acc,action=action,caption=cap)
+    if capacc: d['captionAccent']=capacc; d['captionAccentColored']=col
+    d.update(kw); return d
+
+SC={}
+# ---------------------------------------------------------------- 01
+SC['01']=dict(var='PRESET_01_BASIC_MINUS',file='preset01',title='МИНУС ПЕРЕД СКОБКОЙ (БАЗОВЫЙ)',base='a - (b - c)',
+ fileName='01-minus-pered-skobkoy-bazovyy',
+ paras=[["Вот откуда берётся плюс, когда мы раскрываем скобки с минусом."],
+ ["Из а вычитаем разность бэ и цэ.","Буква а стоит снаружи.","Её оставляем на месте."],
+ ["Теперь заглянем в скобки.","Перед бэ прячется плюс.","А перед цэ уже написан минус."],
+ ["Минус перед скобкой меняет оба знака.","Поэтому получаем минус бэ и плюс цэ."],
+ ["Вся строка теперь читается так.","А минус бэ плюс цэ."],
+ ["Проверим на числах.","Из десяти вычитаем разность семи и двух.","В скобках пять.","Десять минус пять — пять."],
+ ["А теперь без скобок.","Десять минус семь — три.","Прибавляем два, и снова пять.","Вот зачем понадобился плюс!"]],
+ steps=[
+ S('b1',1,1,'ОТКУДА','БЕРЁТСЯ ПЛЮС','highlight_sign','Раскрываем скобки','с минусом перед ними.',target='minus_bracket',annotationText='вот он',transitionStyle='fade'),
+ S('b2',2,2,'ВЫЧИТАЕМ','РАЗНОСТЬ','highlight_terms','Из a вычитаем','разность b и c.',transitionStyle='fade'),
+ S('b3',3,4,'БУКВА A','НА МЕСТЕ','drop_term','Буква a стоит снаружи —','оставляем её на месте.',cards=cd('P:a'),transitionStyle='slide'),
+ S('b4',5,5,'ЗАГЛЯНЕМ','В СКОБКИ','highlight_terms','Теперь смотрим,','что внутри скобок.',cards=cd('P:a'),transitionStyle='fade'),
+ S('b5',6,6,'СКРЫТЫЙ','ПЛЮС','reveal_hidden_plus','Перед b прячется плюс.',None,topExpressionOverride='a - (+b - c)',annotationText='скрытый +',cards=cd('P:a'),transitionStyle='fade'),
+ S('b6',7,7,'ПЕРЕД C','МИНУС','highlight_terms','А перед c уже','написан минус.',topExpressionOverride='a - (+b - c)',cards=cd('P:a'),transitionStyle='fade'),
+ S('b7',8,8,'МЕНЯЕМ','ОБА ЗНАКА','apply_distributive_minus','Минус перед скобкой','меняет оба знака.',target='c',topExpressionOverride='a - (+b - c)',cards=cd('P:a','P:− b','O:+ c'),transitionStyle='slide'),
+ S('b8',9,9,'МИНУС B','ПЛЮС C','drop_term','Получаем −b и +c.',None,topExpressionOverride='a - (+b - c)',cards=cd('P:a','P:− b','O:+ c'),transitionStyle='pop'),
+ S('b9',10,11,'ВСЯ СТРОКА','ТЕПЕРЬ ТАК','drop_term','a − (b − c) =','a − b + c',subEquation='=',cards=cd('P:a','P:− b','O:+ c'),transitionStyle='fade'),
+ S('b10',12,12,'ПРОВЕРКА','НА ЧИСЛАХ','intro','Проверим на числах.',None,topExpressionOverride='10 - (7 - 2)',transitionStyle='fade'),
+ S('b11',13,14,'СНАЧАЛА','СКОБКИ','intro','7 − 2 = 5,','в скобках пять.',topExpressionOverride='10 - (7 - 2)',subEquation='7 − 2 = 5',transitionStyle='fade'),
+ S('b12',15,15,'ДЕСЯТЬ','МИНУС ПЯТЬ','drop_term','10 − 5 = 5',None,topExpressionOverride='10 - (7 - 2)',subEquation='10 − 5 = 5',cards=cd('O:10','O:− 5'),transitionStyle='morph'),
+ S('b13',16,17,'ТЕПЕРЬ','БЕЗ СКОБОК','drop_term','Скобок нет:','10 − 7 = 3',topExpressionOverride='10 - 7 + 2',subEquation='10 − 7 = 3',cards=cd('O:10','O:− 7','O:+ 2'),transitionStyle='slide'),
+ S('b14',18,18,'ПРИБАВЛЯЕМ','ДВА','collect_constants','3 + 2 = 5',None,topExpressionOverride='10 - 7 + 2',subEquation='3 + 2 = 5',cards=cd('O:3','O:+ 2'),transitionStyle='morph'),
+ S('b15',19,19,'ВОТ ЗАЧЕМ','НУЖЕН ПЛЮС','show_final_answer','Минус перед скобкой меняет','знак каждого слагаемого.',topExpressionOverride='a - (b - c)',subEquation='=',cards=cd('P:a','P:− b','O:+ c'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 06
+SC['06']=dict(var='PRESET_06_MONOMIAL_MINUS',file='preset06',title='ОДНОЧЛЕН НА МНОГОЧЛЕН С МИНУСОМ',base='-5a·(2a² - 3ab)',
+ fileName='06-odnochlen-na-mnogochlen-minus',
+ paras=[["Откуда в ответе куб, если в скобках самая большая степень — квадрат?"],
+ ["Посмотри на множитель перед скобкой.","Там минус пять а.","Вот эта дополнительная буква а и даст нам куб."],
+ ["Умножаем минус пять а на два а в квадрате."],
+ ["Сначала числа.","Минус пять умножить на два — минус десять.","Теперь буквы.","А умножить на а в квадрате — а в кубе."],
+ ["Первое произведение готово.","Минус десять а в кубе."],
+ ["Возвращаемся к минус пяти а.","Теперь умножаем на минус три а бэ."],
+ ["Минус на минус даёт плюс.","Пять на три — пятнадцать.","Две буквы а дают квадрат, а буква бэ остаётся."],
+ ["Ответ — минус десять а в кубе плюс пятнадцать а в квадрате бэ."]],
+ steps=[
+ S('o1',1,1,'ОТКУДА В ОТВЕТЕ','КУБ?','highlight_sign','В скобках максимум a²,','а в ответе будет a³.',target='factor',annotationText='ещё одна a',transitionStyle='pop'),
+ S('o2',2,4,'МНОЖИТЕЛЬ','МИНУС 5A','highlight_sign','Дополнительная буква a','из множителя даст куб.',target='factor',annotationText='множитель',transitionStyle='fade'),
+ S('o3',5,5,'УМНОЖАЕМ','НА ПЕРВОЕ','show_distribution_arcs','(−5a) · (2a²)',None,subEquation='(−5a) × (2a²)',transitionStyle='fade'),
+ S('o4',6,7,'СНАЧАЛА','ЧИСЛА','show_distribution_arcs','−5 · 2 = −10',None,subEquation='−5 × 2 = −10',transitionStyle='fade'),
+ S('o5',8,9,'ТЕПЕРЬ','БУКВЫ','show_distribution_arcs','a · a² = a³',None,subEquation='a × a² = a³',transitionStyle='fade'),
+ S('o6',10,11,'ПЕРВОЕ','ПРОИЗВЕДЕНИЕ','show_distribution_arcs','−5a · 2a² = −10a³',None,subEquation='(−5a) × (2a²)',cards=cd('P:− 10a³'),transitionStyle='pop'),
+ S('o7',12,13,'ВТОРОЕ','ПРОИЗВЕДЕНИЕ','show_distribution_arcs','Теперь −5a умножаем','на −3ab.',subEquation='(−5a) × (−3ab)',cards=cd('P:− 10a³'),transitionStyle='slide'),
+ S('o8',14,14,'МИНУС','НА МИНУС','show_distribution_arcs','Минус на минус','даёт плюс.',subEquation='(−5a) × (−3ab)',belowCardsFormula='(−) × (−) = (+)',cards=cd('P:− 10a³'),transitionStyle='pop'),
+ S('o9',15,15,'ЧИСЛА:','5 НА 3','show_distribution_arcs','5 · 3 = 15',None,subEquation='5 × 3 = 15',cards=cd('P:− 10a³'),transitionStyle='fade'),
+ S('o10',16,16,'БУКВЫ:','A² И B','show_distribution_arcs','a · a = a²,','буква b остаётся.',subEquation='a × a = a²,  b',cards=cd('P:− 10a³','O:+ 15a²b'),transitionStyle='morph'),
+ S('o11',17,17,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','Минус на минус даёт плюс,','а буквы дают куб и квадрат.',subEquation='=',cards=cd('P:− 10a³','O:+ 15a²b'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 07
+SC['07']=dict(var='PRESET_07_MONOMIAL_TRINOMIAL',file='preset07',title='ОДНОЧЛЕН НА ТРЁХЧЛЕН',base='3ab·(a + 2b + c)',
+ fileName='07-odnochlen-na-trehchlen',
+ paras=[["В скобках три слагаемых.","Значит, от множителя перед скобкой пойдут три стрелки.","Проследим за каждой."],
+ ["Снаружи стоит три а бэ.","Внутри — а плюс два бэ плюс цэ."],
+ ["Первая стрелка идёт к букве а.","Умножаем три а бэ на а.","Теперь у нас две буквы а.","Получаем три а в квадрате бэ."],
+ ["Вторая стрелка идёт к двум бэ.","Трижды два — шесть.","На этот раз повторяется буква бэ.","Получаем плюс шесть а бэ в квадрате."],
+ ["И последняя стрелка — к букве цэ.","Она просто добавляется к произведению.","Плюс три а бэ цэ."],
+ ["Собираем ответ.","Три а в квадрате бэ плюс шесть а бэ в квадрате плюс три а бэ цэ."]],
+ steps=[
+ S('t1',1,3,'ТРИ','СТРЕЛКИ','show_distribution_arcs','В скобках три слагаемых —','значит, три стрелки.',transitionStyle='fade'),
+ S('t2',4,5,'МНОЖИТЕЛЬ','И СКОБКА','highlight_terms','Снаружи 3ab,','внутри a + 2b + c.',transitionStyle='fade'),
+ S('t3',6,7,'ПЕРВАЯ','СТРЕЛКА','show_distribution_arcs','3ab · a',None,subEquation='3ab × a',transitionStyle='fade'),
+ S('t4',8,9,'ДВЕ','БУКВЫ A','show_distribution_arcs','3ab · a = 3a²b',None,subEquation='3ab × a',cards=cd('P:3a²b'),transitionStyle='pop'),
+ S('t5',10,11,'ВТОРАЯ','СТРЕЛКА','show_distribution_arcs','3ab · 2b','3 · 2 = 6',subEquation='3ab × 2b',cards=cd('P:3a²b'),transitionStyle='slide'),
+ S('t6',12,13,'ПОВТОРЯЕТСЯ','БУКВА B','show_distribution_arcs','3ab · 2b = +6ab²',None,subEquation='3ab × 2b',cards=cd('P:3a²b','O:+ 6ab²'),transitionStyle='pop'),
+ S('t7',14,15,'ТРЕТЬЯ','СТРЕЛКА','show_distribution_arcs','Буква c просто','добавляется.',subEquation='3ab × c',cards=cd('P:3a²b','O:+ 6ab²'),transitionStyle='slide'),
+ S('t8',16,16,'ТРЕТЬЕ','ПРОИЗВЕДЕНИЕ','show_distribution_arcs','3ab · c = +3abc',None,subEquation='3ab × c',cards=cd('P:3a²b','O:+ 6ab²','P:+ 3abc'),transitionStyle='pop'),
+ S('t9',17,18,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','Три стрелки —','три слагаемых в ответе.',subEquation='=',cards=cd('P:3a²b','O:+ 6ab²','P:+ 3abc'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 08
+SC['08']=dict(var='PRESET_08_LIKE_TERMS',file='preset08',title='ПОДОБНЫЕ СЛАГАЕМЫЕ',base='3x + 4x - 6x',
+ fileName='08-podobnye-slagaemye-koeff-1',
+ paras=[["В начале строки три икса, потом ещё четыре, а в ответе останется всего один."],
+ ["Смотри.","Три икс плюс четыре икс минус шесть икс."],
+ ["У всех слагаемых одинаковая буквенная часть.","Значит, можно собрать числа перед иксом и посчитать их отдельно."],
+ ["Три плюс четыре — семь.","Семь минус шесть — один."],
+ ["Возвращаем букву.","Получается один икс."],
+ ["А теперь маленькая хитрость записи.","Единицу перед буквой обычно не пишут.","Поэтому в ответе всего одна буква — икс."],
+ ["Кстати, квадрат здесь не появляется.","Мы складывали иксы.","Квадрат получился бы при умножении икса на икс."]],
+ steps=[
+ S('k1',1,1,'ОСТАНЕТСЯ','ОДИН ИКС','intro','Три, ещё четыре —','а в ответе один.',transitionStyle='pop'),
+ S('k2',2,3,'СМОТРИМ','НА ПРИМЕР','drop_term','3x + 4x − 6x',None,cards=cd('P:3x','P:+ 4x','P:− 6x'),transitionStyle='slide'),
+ S('k3',4,5,'ОДИНАКОВАЯ','БУКВА X','group_terms','У всех слагаемых','одинаковая буква.',terms=['3x','+4x','-6x'],cards=cd('P:3x','P:+ 4x','P:− 6x'),transitionStyle='fade'),
+ S('k4',6,6,'ТРИ','ПЛЮС ЧЕТЫРЕ','collect_constants','3 + 4 = 7',None,subEquation='3 + 4 = 7',cards=cd('P:7x','P:− 6x'),transitionStyle='morph'),
+ S('k5',7,7,'СЕМЬ','МИНУС ШЕСТЬ','collect_constants','7 − 6 = 1',None,subEquation='7 − 6 = 1',cards=cd('P:1x'),transitionStyle='morph'),
+ S('k6',8,9,'ВОЗВРАЩАЕМ','БУКВУ','collect_constants','Получается 1x.',None,subEquation='3 + 4 − 6 = 1',cards=cd('P:1x'),transitionStyle='fade'),
+ S('k7',10,12,'СКРЫТАЯ','ЕДИНИЦА','show_final_answer','Единицу перед буквой','обычно не пишут.',subEquation='1x  =  x',cards=cd('P:x'),transitionStyle='morph'),
+ S('k8',13,15,'НЕ ПУТАЙ','С УМНОЖЕНИЕМ','show_wrong_branch','Мы складывали иксы,','а не умножали.',accentMode='coral',wrongExpression='x²',crossAt='last_minus',transitionStyle='pop'),
+ ])
+# ---------------------------------------------------------------- 09
+SC['09']=dict(var='PRESET_09_NEGATIVE_X',file='preset09',title='ПОДОБНЫЕ СЛАГАЕМЫЕ (ОТВЕТ −X)',base='x - 2x',
+ fileName='09-podobnye-slagaemye-otvet-minus-x',
+ paras=[["Икс минус два икс.","Короткий пример, в котором легко потерять минус."],
+ ["Посмотри на первый икс.","Перед ним нет числа, но мы всегда можем дописать единицу."],
+ ["Теперь видно, сколько иксов было в начале.","Один.","А вычитаем два."],
+ ["Один минус два — минус один."],
+ ["Умножаем минус один на икс.","Единицу можно убрать из записи, а минус обязательно оставляем."],
+ ["Ответ — минус икс."],
+ ["Для проверки подставим вместо икса три.","Три минус шесть — минус три.","Всё сходится."]],
+ steps=[
+ S('nx1',1,2,'ЛЕГКО','ПОТЕРЯТЬ МИНУС','intro','x − 2x —','короткий, но коварный пример.',accentMode='coral',transitionStyle='pop'),
+ S('nx2',3,4,'СКРЫТАЯ','ЕДИНИЦА','reveal_hidden_factor','Перед первым x','можно дописать единицу.',topExpressionOverride='1x - 2x',cards=cd('P:1x','P:− 2x'),transitionStyle='fade'),
+ S('nx3',5,7,'СКОЛЬКО','ИКСОВ?','highlight_terms','Было один x,','а вычитаем два.',topExpressionOverride='1x - 2x',cards=cd('P:1x','P:− 2x'),transitionStyle='fade'),
+ S('nx4',8,8,'ОДИН','МИНУС ДВА','collect_constants','1 − 2 = −1',None,topExpressionOverride='1x - 2x',subEquation='1 − 2 = −1',cards=cd('P:− 1x'),transitionStyle='morph'),
+ S('nx5',9,10,'ЕДИНИЦУ','УБИРАЕМ','collect_constants','Единицу можно убрать,','а минус оставляем.',topExpressionOverride='1x - 2x',subEquation='−1x = −x',cards=cd('P:− x'),transitionStyle='morph'),
+ S('nx6',11,11,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','x − 2x = −x',None,subEquation='=',cards=cd('P:− x'),transitionStyle='fade'),
+ S('nx7',12,12,'ПРОВЕРКА','X = 3','intro','Подставим вместо x тройку.',None,belowCardsFormula='x = 3',cards=cd('P:− x'),transitionStyle='fade'),
+ S('nx8',13,14,'ВСЁ','СХОДИТСЯ','show_final_answer','3 − 6 = −3',None,subEquation='=',belowCardsFormula='x = 3  ⇒  3 − 6 = −3',cards=cd('P:− x'),transitionStyle='pop'),
+ ])
+# ---------------------------------------------------------------- 10
+SC['10']=dict(var='PRESET_10_NESTED',file='preset10',title='ВЛОЖЕННЫЕ СКОБКИ',base='4x - (2x - (x - 3))',
+ fileName='10-vlozhennye-skobki',
+ paras=[["Здесь одни скобки спрятались внутри других.","И перед каждой парой стоит минус.","Будем раскрывать их по очереди."],
+ ["Четыре икс пока оставим в покое.","Заглянем внутрь большой скобки."],
+ ["Там из двух икс вычитаем маленькую скобку.","В ней икс минус три."],
+ ["Раскрываем маленькую скобку.","Получаем два икс минус икс плюс три.","Упрощаем.","Остаётся икс плюс три."],
+ ["И вот здесь легко остановиться слишком рано.","Перед большой скобкой нас всё ещё ждёт минус!"],
+ ["Из четырёх икс вычитаем всю сумму.","Получаем четыре икс минус икс минус три."],
+ ["Четыре икс минус икс — три икс."],
+ ["Ответ — три икс минус три.","Заметь, тройка поменяла знак дважды."]],
+ steps=[
+ S('v1',1,3,'СКОБКИ','В СКОБКАХ','intro','Раскрываем по очереди,','начиная с внутренней.',transitionStyle='fade'),
+ S('v2',4,4,'ЧЕТЫРЕ ИКС','ПОКА ЖДЁТ','drop_term','4x пока оставим',None,cards=cd('P:4x'),transitionStyle='slide'),
+ S('v3',5,7,'ВНУТРЕННЯЯ','СКОБКА','highlight_terms','Внутри большой скобки:','2x − (x − 3).',topExpressionOverride='2x - (x - 3)',cards=cd('P:4x'),transitionStyle='fade'),
+ S('v4',8,9,'РАСКРЫВАЕМ','МАЛЕНЬКУЮ','drop_term','2x − x + 3',None,topExpressionOverride='2x - (x - 3)',cards=cd('P:2x','P:− x','O:+ 3'),transitionStyle='slide'),
+ S('v5',10,11,'УПРОЩАЕМ','X + 3','collect_constants','2x − x = x',None,topExpressionOverride='2x - (x - 3)',subEquation='2x − x = x',cards=cd('P:x','O:+ 3'),transitionStyle='morph'),
+ S('v6',12,13,'ЕЩЁ ОДИН','МИНУС','highlight_sign','Перед большой скобкой','всё ещё минус!',accentMode='coral',target='minus_bracket',annotationText='не забудь!',topExpressionOverride='4x - (x + 3)',cards=cd('P:4x'),transitionStyle='pop'),
+ S('v7',14,15,'ВЫЧИТАЕМ','ВСЮ СУММУ','drop_term','4x − x − 3',None,topExpressionOverride='4x - (x + 3)',cards=cd('P:4x','P:− x','O:− 3'),transitionStyle='slide'),
+ S('v8',16,16,'ЧЕТЫРЕ ИКС','МИНУС ИКС','collect_constants','4x − x = 3x',None,subEquation='4x − x = 3x',cards=cd('P:3x','O:− 3'),transitionStyle='morph'),
+ S('v9',17,18,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','Тройка поменяла','знак дважды.',subEquation='=',cards=cd('P:3x','O:− 3'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 11
+SC['11']=dict(var='PRESET_11_POLY_PRODUCT',file='preset11',title='УМНОЖЕНИЕ МНОГОЧЛЕНОВ',base='(2x - 3)·(x + 4)',
+ fileName='11-umnozhenie-mnogochlenov',
+ paras=[["Две скобки перемножаются.","В каждой по два слагаемых.","Значит, до упрощения должно получиться четыре произведения.","Это удобный способ проверить, всё ли мы учли."],
+ ["В первой скобке два икс минус три.","Во второй — икс плюс четыре."],
+ ["Берём два икс.","Умножаем на икс — получаем два икс в квадрате.","Умножаем на четыре — плюс восемь икс."],
+ ["Теперь очередь минус трёх.","Знак берём с собой."],
+ ["Умножаем на икс — минус три икс.","Умножаем на четыре — минус двенадцать."],
+ ["Все четыре произведения на месте."],
+ ["В середине можно объединить восемь икс и минус три икс.","Получится плюс пять икс."],
+ ["А квадрат и число остаются на своих местах."],
+ ["Ответ — два икс в квадрате плюс пять икс минус двенадцать."]],
+ steps=[
+ S('mn1',1,4,'ЧЕТЫРЕ','ПРОИЗВЕДЕНИЯ','intro','В каждой скобке по два слагаемых,','значит, четыре произведения.',transitionStyle='pop'),
+ S('mn2',5,6,'ДВЕ','СКОБКИ','highlight_terms','Первая: 2x − 3.','Вторая: x + 4.',transitionStyle='fade'),
+ S('mn3',7,8,'УМНОЖАЕМ','НА 2X','drop_term','2x · x = 2x²',None,subEquation='2x · x',cards=cd('P:2x²'),transitionStyle='pop'),
+ S('mn4',9,9,'ПЛЮС','8X','drop_term','2x · 4 = +8x',None,subEquation='2x · 4',cards=cd('P:2x²','P:+ 8x'),transitionStyle='pop'),
+ S('mn5',10,11,'ТЕПЕРЬ','МИНУС ТРИ','drop_term','Знак берём с собой.',None,subEquation='(−3) · (x + 4)',cards=cd('P:2x²','P:+ 8x'),transitionStyle='slide'),
+ S('mn6',12,12,'МИНУС','3X','drop_term','(−3) · x = −3x',None,subEquation='(−3) · x',cards=cd('P:2x²','P:+ 8x','P:− 3x'),transitionStyle='pop'),
+ S('mn7',13,13,'МИНУС','12','drop_term','(−3) · 4 = −12',None,subEquation='(−3) · 4',cards=cd('P:2x²','P:+ 8x','P:− 3x','O:− 12'),transitionStyle='pop'),
+ S('mn8',14,14,'ВСЕ ЧЕТЫРЕ','НА МЕСТЕ','drop_term','Все четыре произведения','записаны.',cards=cd('P:2x²','P:+ 8x','P:− 3x','O:− 12'),transitionStyle='fade'),
+ S('mn9',15,15,'ОБЪЕДИНЯЕМ','В СЕРЕДИНЕ','group_terms','8x и −3x —','подобные слагаемые.',terms=['+8x','-3x'],cards=cd('P:2x²','P:+ 8x','P:− 3x','O:− 12'),transitionStyle='slide'),
+ S('mn10',16,16,'ПЛЮС','5X','collect_constants','8x − 3x = +5x',None,subEquation='8x − 3x = +5x',cards=cd('P:2x²','P:+ 5x','O:− 12'),transitionStyle='morph'),
+ S('mn11',17,17,'КВАДРАТ И ЧИСЛО','НА МЕСТЕ','drop_term','2x² и −12','остаются как есть.',cards=cd('P:2x²','P:+ 5x','O:− 12'),transitionStyle='fade'),
+ S('mn12',18,18,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','Четыре произведения —','три слагаемых в ответе.',subEquation='=',cards=cd('P:2x²','P:+ 5x','O:− 12'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 12
+SC['12']=dict(var='PRESET_12_CANCELLATION',file='preset12',title='ВЗАИМНОЕ УНИЧТОЖЕНИЕ СЛАГАЕМЫХ',base='-(5x²y + 7x²y² - 3x²y - 2y)',
+ fileName='12-vzaimnoe-unichtozhenie-slagaemyh',
+ paras=[["В этом длинном примере сразу четыре слагаемых взаимно уничтожатся.","Чтобы их заметить, сначала разберёмся со знаками."],
+ ["У нас три скобки.","Перед первой минус, перед второй плюс, перед третьей снова минус."],
+ ["Начнём с первой.","Меняем все четыре знака.","Получается минус пять, минус семь, плюс три и плюс два.","Буквы и их степени остаются на месте."],
+ ["Во второй скобке сохраняем знаки.","Минус три, плюс пять и плюс четыре."],
+ ["В последней скобке меняем оба знака.","Получаем минус семь и плюс семь."],
+ ["Сначала соберём слагаемые, где икс в квадрате и игрек в квадрате.","Коэффициенты — минус семь, минус три и плюс семь.","Минус семь и плюс семь дают ноль.","Остаётся минус три икс в квадрате игрек в квадрате."],
+ ["Теперь слагаемые, где в квадрате только икс.","Минус пять и плюс пять тоже дают ноль.","Остаются плюс три и минус семь — вместе минус четыре икс в квадрате игрек."],
+ ["И наконец, два игрек плюс четыре игрек — шесть игрек."],
+ ["Вот и всё.","Из девяти слагаемых осталось три."]],
+ steps=[
+ S('c1',1,2,'ЧЕТЫРЕ','УНИЧТОЖАТСЯ','intro','Четыре слагаемых из девяти','взаимно уничтожатся.',topExpressionOverride='-(…) + (…) - (…)',transitionStyle='pop'),
+ S('c2',3,4,'ТРИ','СКОБКИ','highlight_sign','Минус, плюс, минус —','знаки перед скобками.',target='minus_bracket',topExpressionOverride='-(…) + (…) - (…)',transitionStyle='fade'),
+ S('c3',5,6,'ПЕРВАЯ','СКОБКА','highlight_sign','Минус перед скобкой —','меняем все четыре знака.',target='minus_bracket',topExpressionOverride='-(5x²y + 7x²y² - 3x²y - 2y)',transitionStyle='fade'),
+ S('c4',7,8,'ЗНАКИ','ПОМЕНЯЛИСЬ','drop_term','Буквы и степени','остаются на месте.',topExpressionOverride='-(5x²y + 7x²y² - 3x²y - 2y)',cards=cd('P:− 5x²y','P:− 7x²y²','P:+ 3x²y','O:+ 2y'),transitionStyle='slide'),
+ S('c5',9,10,'ВТОРАЯ','СКОБКА','drop_term','Плюс перед скобкой —','знаки сохраняем.',topExpressionOverride='+(-3x²y² + 5x²y + 4y)',cards=cd('P:− 3x²y²','P:+ 5x²y','O:+ 4y'),transitionStyle='slide'),
+ S('c6',11,12,'ТРЕТЬЯ','СКОБКА','drop_term','Минус перед скобкой —','меняем оба знака.',topExpressionOverride='-(7x²y - 7x²y²)',cards=cd('P:− 7x²y','P:+ 7x²y²'),transitionStyle='slide'),
+ S('c7',13,14,'ГРУППА','X²Y²','group_terms','Собираем слагаемые с x²y².',None,topExpressionOverride='-7x²y² - 3x²y² + 7x²y²',terms=['-7x²y²','+7x²y²'],cards=cd('P:− 7x²y²','P:− 3x²y²','P:+ 7x²y²'),transitionStyle='slide'),
+ S('c8',15,16,'НОЛЬ','И ОСТАТОК','collect_constants','−7 + 7 = 0','остаётся −3x²y².',topExpressionOverride='-7x²y² - 3x²y² + 7x²y²',subEquation='−7 + 7 = 0',cards=cd('P:− 3x²y²'),transitionStyle='morph'),
+ S('c9',17,18,'ГРУППА','X²Y','group_terms','Теперь слагаемые с x²y.',None,topExpressionOverride='-5x²y + 3x²y + 5x²y - 7x²y',terms=['-5x²y','+5x²y'],cards=cd('P:− 5x²y','P:+ 3x²y','P:+ 5x²y','P:− 7x²y'),transitionStyle='slide'),
+ S('c10',19,19,'МИНУС','4X²Y','collect_constants','3 − 7 = −4',None,topExpressionOverride='-5x²y + 3x²y + 5x²y - 7x²y',subEquation='−5 + 5 = 0  ·  3 − 7 = −4',cards=cd('P:− 3x²y²','P:− 4x²y'),transitionStyle='morph'),
+ S('c11',20,20,'ГРУППА','Y','collect_constants','2y + 4y = 6y',None,topExpressionOverride='2y + 4y',subEquation='2 + 4 = 6',cards=cd('P:− 3x²y²','P:− 4x²y','O:+ 6y'),transitionStyle='morph'),
+ S('c12',21,22,'ИТОГОВЫЙ','ОТВЕТ','show_final_answer','Из девяти слагаемых','осталось три.',topExpressionOverride='-(…) + (…) - (…)',subEquation='=',cards=cd('P:− 3x²y²','P:− 4x²y','O:+ 6y'),transitionStyle='fade'),
+ ])
+# ---------------------------------------------------------------- 13
+SC['13']=dict(var='PRESET_13_FOUR_RULES',file='preset13',title='ТЕМА ЦЕЛИКОМ: 4 ПРАВИЛА РАСКРЫТИЯ',base='+(a - b)  ·  -(a - b)',
+ fileName='13-tema-celikom-4-pravila',
+ paras=[["Один знак перед скобкой может изменить весь ответ.","А если перед скобкой стоит число с буквой, то в ответе может даже появиться куб."],
+ ["Давай соберём всё в одно короткое правило."],
+ ["Перед скобкой плюс — сохраняем знаки."],
+ ["Минус — меняем каждый знак внутри."],
+ ["Стоит множитель — умножаем на него каждое слагаемое."],
+ ["А когда скобки раскрыты, ищем одинаковые буквы с одинаковыми степенями.","Складываем коэффициенты, и готово."],
+ ["И ещё одна привычка, которая спасает от ошибок.","Когда двигаешь слагаемое, всегда забирай его знак с собой."]],
+ steps=[
+ S('all1',1,2,'ОДИН ЗНАК','МЕНЯЕТ ВСЁ','intro','Знак перед скобкой','меняет весь ответ.',accentMode='coral',transitionStyle='pop'),
+ S('all2',3,3,'ОДНО','ПРАВИЛО','intro','Соберём всё','в одно короткое правило.',transitionStyle='fade'),
+ S('all3',4,4,'ПЛЮС:','ЗНАКИ СОХРАНЯЕМ','drop_term','Перед скобкой плюс —','знаки не меняем.',topExpressionOverride='(2a + 3b) + (a - b)',cards=cd('P:3a','O:+ 2b'),transitionStyle='slide'),
+ S('all4',5,5,'МИНУС:','ЗНАКИ МЕНЯЕМ','drop_term','Перед скобкой минус —','меняем каждый знак.',topExpressionOverride='5 - (3x - 2)',cards=cd('P:− 3x','O:+ 7'),transitionStyle='slide'),
+ S('all5',6,6,'МНОЖИТЕЛЬ:','УМНОЖАЕМ','show_distribution_arcs','Множитель умножаем','на каждое слагаемое.',topExpressionOverride='-5a·(2a² - 3ab)',cards=cd('P:− 10a³','O:+ 15a²b'),transitionStyle='slide'),
+ S('all6',7,7,'ИЩЕМ','ПОДОБНЫЕ','group_terms','Одинаковые буквы','и одинаковые степени.',topExpressionOverride='3x + 4x - 6x',terms=['3x','+4x','-6x'],cards=cd('P:3x','P:+ 4x','P:− 6x'),transitionStyle='slide'),
+ S('all7',8,8,'СКЛАДЫВАЕМ','КОЭФФИЦИЕНТЫ','collect_constants','3 + 4 − 6 = 1',None,topExpressionOverride='3x + 4x - 6x',subEquation='3 + 4 − 6 = 1',cards=cd('P:x'),transitionStyle='morph'),
+ S('all8',9,9,'ГЛАВНАЯ','ПРИВЫЧКА','intro','Привычка, которая','спасает от ошибок.',transitionStyle='fade'),
+ S('all9',10,10,'ЗНАК','ИДЁТ СО СЛАГАЕМЫМ','swap_terms','Двигаешь слагаемое —','забирай его знак.',topExpressionOverride='7 - 3x',cards=cd('P:− 3x','O:+ 7'),transitionStyle='morph'),
+ ])

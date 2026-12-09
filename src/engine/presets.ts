@@ -1,6 +1,15 @@
 import { ScenarioManifest } from './dsl';
 import { PRESET_04_PLUS_BRACKET } from './preset04';
 import { PRESET_05_DISTRIBUTE } from './preset05';
+import { PRESET_01_BASIC_MINUS } from './preset01';
+import { PRESET_06_MONOMIAL_MINUS } from './preset06';
+import { PRESET_07_MONOMIAL_TRINOMIAL } from './preset07';
+import { PRESET_08_LIKE_TERMS } from './preset08';
+import { PRESET_09_NEGATIVE_X } from './preset09';
+import { PRESET_10_NESTED } from './preset10';
+import { PRESET_11_POLY_PRODUCT } from './preset11';
+import { PRESET_12_CANCELLATION } from './preset12';
+import { PRESET_13_FOUR_RULES } from './preset13';
 
 export interface ScriptLibraryItem {
   code: string;
@@ -589,122 +598,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Минус перед скобкой (базовый)',
     expression: 'a - (b - c)',
     topic: 'Буквенные выражения',
-    durationSec: 26.0,
+    durationSec: 46.9,
     hasReferenceVideo: false,
-    manifest: {
-      id: '01-minus-pered-skobkoy-bazovyy',
-      title: 'МИНУС ПЕРЕД СКОБКОЙ',
-      category: 'АЛГЕБРА',
-      baseExpression: 'a - (b - c)',
-      script: `Вот откуда берётся плюс, когда мы раскрываем скобки с минусом.
-
-Из а вычитаем разность бэ и цэ. Буква а стоит снаружи. Её оставляем на месте.
-
-Теперь заглянем в скобки. Перед бэ прячется плюс. А перед цэ уже написан минус.
-
-Минус перед скобкой меняет оба знака. Поэтому получаем минус бэ и плюс цэ.
-
-Вся строка теперь читается так. А минус бэ плюс цэ.
-
-Проверим на числах. Из десяти вычитаем разность семи и двух. В скобках пять. Десять минус пять — пять.
-
-А теперь без скобок. Десять минус семь — три. Прибавляем два, и снова пять. Вот зачем понадобился плюс!`,
-      steps: [
-        {
-          id: 'b1',
-          startTime: 0,
-          endTime: 4.0,
-          triggerWord: 'откуда берётся плюс',
-          headlineWhite: 'ОТКУДА',
-          headlineAccent: 'БЕРЁТСЯ ПЛЮС',
-          accentMode: 'lime',
-          action: 'highlight_sign',
-          target: 'minus_bracket',
-          annotationText: 'вот он',
-          transitionStyle: 'fade',
-          caption: 'Из a вычитаем разность b и c.',
-          captionAccent: 'Буква a остаётся на месте.',
-        },
-        {
-          id: 'b2',
-          startTime: 4.0,
-          endTime: 9.0,
-          triggerWord: 'перед бэ прячется плюс',
-          headlineWhite: 'СКРЫТЫЙ',
-          headlineAccent: 'ПЛЮС',
-          accentMode: 'lime',
-          action: 'reveal_hidden_plus',
-          topExpressionOverride: 'a - (+b - c)',
-          annotationText: 'скрытый +',
-          cards: [{ id: 'ca', text: 'a', color: 'purple' }],
-          transitionStyle: 'slide',
-          caption: 'Перед b прячется плюс,',
-          captionAccent: 'перед c уже стоит минус.',
-        },
-        {
-          id: 'b3',
-          startTime: 9.0,
-          endTime: 14.5,
-          triggerWord: 'меняет оба знака',
-          headlineWhite: 'МЕНЯЕМ',
-          headlineAccent: 'ОБА ЗНАКА',
-          accentMode: 'lime',
-          action: 'apply_distributive_minus',
-          target: 'cc',
-          topExpressionOverride: 'a - (+b - c)',
-          cards: [
-            { id: 'ca', text: 'a', color: 'purple' },
-            { id: 'cb', text: '− b', color: 'purple' },
-            { id: 'cc', text: '+ c', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Получаем −b и +c.',
-          captionAccent: 'a − b + c',
-          captionAccentColored: true,
-        },
-        {
-          id: 'b4',
-          startTime: 14.5,
-          endTime: 20.5,
-          triggerWord: 'проверим на числах',
-          headlineWhite: 'ПРОВЕРКА',
-          headlineAccent: 'НА ЧИСЛАХ',
-          accentMode: 'lime',
-          action: 'drop_term',
-          topExpressionOverride: '10 - (7 - 2)',
-          subEquation: '10 − 5 = 5',
-          cards: [
-            { id: 'c10', text: '10', color: 'orange' },
-            { id: 'c7', text: '− 7', color: 'orange' },
-            { id: 'c2', text: '+ 2', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: '10 − 7 = 3, прибавляем 2 — снова 5.',
-          captionAccent: 'Вот зачем понадобился плюс!',
-        },
-        {
-          id: 'b5',
-          startTime: 20.5,
-          endTime: 26.0,
-          triggerWord: 'вот зачем понадобился плюс',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          topExpressionOverride: 'a - (b - c)',
-          subEquation: '=',
-          cards: [
-            { id: 'ca', text: 'a', color: 'purple' },
-            { id: 'cb', text: '− b', color: 'purple' },
-            { id: 'cc', text: '+ c', color: 'orange' },
-          ],
-          transitionStyle: 'fade',
-          caption: 'Минус перед скобкой меняет',
-          captionAccent: 'знак каждого слагаемого.',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    manifest: PRESET_01_BASIC_MINUS,
   },
   {
     code: '04',
@@ -732,103 +628,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Одночлен на многочлен с минусом',
     expression: '-5a(2a² - 3ab)',
     topic: 'Степени и одночлены',
-    durationSec: 28.0,
+    durationSec: 50.5,
     hasReferenceVideo: false,
-    manifest: {
-      id: '06-odnochlen-na-mnogochlen-minus',
-      title: 'ОТКУДА В ОТВЕТЕ КУБ',
-      category: 'АЛГЕБРА',
-      baseExpression: '-5a·(2a² - 3ab)',
-      script: `Откуда в ответе куб, если в скобках самая большая степень — квадрат?
-
-Посмотри на множитель перед скобкой. Там минус пять а. Вот эта дополнительная буква а и даст нам куб.
-
-Умножаем минус пять а на два а в квадрате.
-
-Сначала числа. Минус пять умножить на два — минус десять. Теперь буквы. А умножить на а в квадрате — а в кубе.
-
-Первое произведение готово. Минус десять а в кубе.
-
-Возвращаемся к минус пяти а. Теперь умножаем на минус три а бэ.
-
-Минус на минус даёт плюс. Пять на три — пятнадцать. Две буквы а дают квадрат, а буква бэ остаётся.
-
-Ответ — минус десять а в кубе плюс пятнадцать а в квадрате бэ.`,
-      steps: [
-        {
-          id: 'o1',
-          startTime: 0,
-          endTime: 6.0,
-          triggerWord: 'откуда в ответе куб',
-          headlineWhite: 'ОТКУДА В ОТВЕТЕ',
-          headlineAccent: 'КУБ?',
-          accentMode: 'lime',
-          action: 'highlight_sign',
-          target: 'factor',
-          annotationText: 'ещё одна a',
-          transitionStyle: 'fade',
-          caption: 'Перед скобкой стоит −5a.',
-          captionAccent: 'Эта буква a и поднимет степень.',
-        },
-        {
-          id: 'o2',
-          startTime: 6.0,
-          endTime: 14.0,
-          triggerWord: 'умножаем минус пять а на два а в квадрате',
-          headlineWhite: 'ПЕРВОЕ',
-          headlineAccent: 'ПРОИЗВЕДЕНИЕ',
-          accentMode: 'lime',
-          action: 'apply_distributive_multiply',
-          target: '2a²',
-          subEquation: '(−5a) × (2a²)',
-          cards: [{ id: 'ca3', text: '− 10a³', color: 'purple' }],
-          transitionStyle: 'pop',
-          caption: '−5 · 2 = −10,  a · a² = a³.',
-          captionAccent: 'Получаем −10a³.',
-          captionAccentColored: true,
-        },
-        {
-          id: 'o3',
-          startTime: 14.0,
-          endTime: 22.0,
-          triggerWord: 'умножаем на минус три а бэ',
-          headlineWhite: 'ВТОРОЕ',
-          headlineAccent: 'ПРОИЗВЕДЕНИЕ',
-          accentMode: 'lime',
-          action: 'apply_distributive_multiply',
-          target: '3ab',
-          subEquation: '(−5a) × (−3ab)',
-          belowCardsFormula: '(−) × (−) = (+)',
-          cards: [
-            { id: 'ca3', text: '− 10a³', color: 'purple' },
-            { id: 'ca2b', text: '+ 15a²b', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Две буквы a дают a², b остаётся.',
-          captionAccent: '+15a²b',
-          captionAccentColored: true,
-        },
-        {
-          id: 'o4',
-          startTime: 22.0,
-          endTime: 28.0,
-          triggerWord: 'минус десять а в кубе',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          cards: [
-            { id: 'ca3', text: '− 10a³', color: 'purple' },
-            { id: 'ca2b', text: '+ 15a²b', color: 'orange' },
-          ],
-          transitionStyle: 'fade',
-          caption: 'Складывать степени при умножении:',
-          captionAccent: 'a¹ · a² = a³.',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    manifest: PRESET_06_MONOMIAL_MINUS,
   },
   {
     code: '07',
@@ -836,94 +638,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Одночлен на трёхчлен',
     expression: '3ab·(a + 2b + c)',
     topic: 'Три стрелки раскрытия',
-    durationSec: 26.0,
+    durationSec: 45.6,
     hasReferenceVideo: false,
-    manifest: {
-      id: '07-odnochlen-na-trehchlen',
-      title: 'ТРИ СТРЕЛКИ',
-      category: 'АЛГЕБРА',
-      baseExpression: '3ab·(a + 2b + c)',
-      script: `В скобках три слагаемых. Значит, от множителя перед скобкой пойдут три стрелки. Проследим за каждой.
-
-Снаружи стоит три а бэ. Внутри — а плюс два бэ плюс цэ.
-
-Первая стрелка идёт к букве а. Умножаем три а бэ на а. Теперь у нас две буквы а. Получаем три а в квадрате бэ.
-
-Вторая стрелка идёт к двум бэ. Трижды два — шесть. На этот раз повторяется буква бэ. Получаем плюс шесть а бэ в квадрате.
-
-И последняя стрелка — к букве цэ. Она просто добавляется к произведению. Плюс три а бэ цэ.
-
-Собираем ответ. Три а в квадрате бэ плюс шесть а бэ в квадрате плюс три а бэ цэ.`,
-      steps: [
-        {
-          id: 't1',
-          startTime: 0,
-          endTime: 6.5,
-          triggerWord: 'пойдут три стрелки',
-          headlineWhite: 'ТРИ',
-          headlineAccent: 'СТРЕЛКИ',
-          accentMode: 'lime',
-          action: 'show_distribution_arcs',
-          transitionStyle: 'fade',
-          caption: 'Умножаем 3ab на каждое',
-          captionAccent: 'из трёх слагаемых в скобке.',
-        },
-        {
-          id: 't2',
-          startTime: 6.5,
-          endTime: 13.0,
-          triggerWord: 'первая стрелка идёт к букве а',
-          headlineWhite: 'ПЕРВАЯ',
-          headlineAccent: 'СТРЕЛКА',
-          accentMode: 'lime',
-          action: 'apply_distributive_multiply',
-          target: 'a',
-          subEquation: '3ab × a',
-          cards: [{ id: 'ct1', text: '3a²b', color: 'purple' }],
-          transitionStyle: 'slide',
-          caption: 'Повторяется буква a:',
-          captionAccent: 'получаем 3a²b.',
-        },
-        {
-          id: 't3',
-          startTime: 13.0,
-          endTime: 19.5,
-          triggerWord: 'вторая стрелка идёт к двум бэ',
-          headlineWhite: 'ВТОРАЯ И ТРЕТЬЯ',
-          headlineAccent: 'СТРЕЛКИ',
-          accentMode: 'lime',
-          action: 'apply_distributive_multiply',
-          target: '2b',
-          subEquation: '3ab × 2b  ·  3ab × c',
-          cards: [
-            { id: 'ct1', text: '3a²b', color: 'purple' },
-            { id: 'ct2', text: '+ 6ab²', color: 'orange' },
-            { id: 'ct3', text: '+ 3abc', color: 'purple' },
-          ],
-          transitionStyle: 'slide',
-          caption: '3·2 = 6, две буквы b дают b².',
-          captionAccent: 'Буква c просто добавляется.',
-        },
-        {
-          id: 't4',
-          startTime: 19.5,
-          endTime: 26.0,
-          triggerWord: 'собираем ответ',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          cards: [
-            { id: 'ct1', text: '3a²b', color: 'purple' },
-            { id: 'ct2', text: '+ 6ab²', color: 'orange' },
-            { id: 'ct3', text: '+ 3abc', color: 'purple' },
-          ],
-          transitionStyle: 'fade',
-          caption: 'Все три произведения готовы.',
-        },
-      ],
-    },
+    manifest: PRESET_07_MONOMIAL_TRINOMIAL,
   },
   {
     code: '08',
@@ -931,94 +648,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Подобные слагаемые (коэфф. 1)',
     expression: '3x + 4x - 6x',
     topic: 'Скрытая единица',
-    durationSec: 24.0,
+    durationSec: 47.1,
     hasReferenceVideo: false,
-    manifest: {
-      id: '08-podobnye-slagaemye-koeff-1',
-      title: 'КОЭФФИЦИЕНТ ОДИН',
-      category: 'АЛГЕБРА',
-      baseExpression: '3x + 4x - 6x',
-      script: `В начале строки три икса, потом ещё четыре, а в ответе останется всего один.
-
-Смотри. Три икс плюс четыре икс минус шесть икс.
-
-У всех слагаемых одинаковая буквенная часть. Значит, можно собрать числа перед иксом и посчитать их отдельно.
-
-Три плюс четыре — семь. Семь минус шесть — один.
-
-Возвращаем букву. Получается один икс.
-
-А теперь маленькая хитрость записи. Единицу перед буквой обычно не пишут. Поэтому в ответе всего одна буква — икс.
-
-Кстати, квадрат здесь не появляется. Мы складывали иксы. Квадрат получился бы при умножении икса на икс.`,
-      steps: [
-        {
-          id: 'k1',
-          startTime: 0,
-          endTime: 6.0,
-          triggerWord: 'одинаковая буквенная часть',
-          headlineWhite: 'ПОДОБНЫЕ',
-          headlineAccent: 'СЛАГАЕМЫЕ',
-          accentMode: 'lime',
-          action: 'drop_term',
-          cards: [
-            { id: 'k3', text: '3x', color: 'purple' },
-            { id: 'k4', text: '+ 4x', color: 'purple' },
-            { id: 'k6', text: '− 6x', color: 'purple' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'У всех слагаемых одна буква x.',
-          captionAccent: 'Посчитаем коэффициенты отдельно.',
-        },
-        {
-          id: 'k2',
-          startTime: 6.0,
-          endTime: 13.0,
-          triggerWord: 'семь минус шесть — один',
-          headlineWhite: 'СЧИТАЕМ',
-          headlineAccent: 'ЧИСЛА',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          subEquation: '3 + 4 − 6 = 1',
-          cards: [{ id: 'k1x', text: '1x', color: 'purple' }],
-          transitionStyle: 'morph',
-          caption: '3 + 4 = 7,  7 − 6 = 1.',
-          captionAccent: 'Возвращаем букву: 1x.',
-          captionAccentColored: true,
-        },
-        {
-          id: 'k3',
-          startTime: 13.0,
-          endTime: 19.0,
-          triggerWord: 'единицу перед буквой не пишут',
-          headlineWhite: 'СКРЫТАЯ',
-          headlineAccent: 'ЕДИНИЦА',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '1x  =  x',
-          cards: [{ id: 'kx', text: 'x', color: 'purple' }],
-          transitionStyle: 'morph',
-          caption: 'Единицу перед буквой опускают.',
-          captionAccent: 'В ответе просто x.',
-        },
-        {
-          id: 'k4',
-          startTime: 19.0,
-          endTime: 24.0,
-          triggerWord: 'квадрат здесь не появляется',
-          headlineWhite: 'НЕ ПУТАЙ',
-          headlineAccent: 'С УМНОЖЕНИЕМ',
-          accentMode: 'coral',
-          action: 'show_wrong_branch',
-          wrongExpression: 'x²',
-          crossAt: 'last_minus',
-          cards: [{ id: 'kx', text: 'x', color: 'purple' }],
-          transitionStyle: 'pop',
-          caption: 'При сложении степень не растёт.',
-          captionAccent: 'Квадрат бывает только при x · x.',
-        },
-      ],
-    },
+    manifest: PRESET_08_LIKE_TERMS,
   },
   {
     code: '09',
@@ -1026,79 +658,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Подобные слагаемые (ответ −x)',
     expression: 'x - 2x',
     topic: 'Отрицательный коэффициент −1',
-    durationSec: 22.0,
+    durationSec: 37.6,
     hasReferenceVideo: false,
-    manifest: {
-      id: '09-podobnye-slagaemye-minus-x',
-      title: 'ПОТЕРЯННЫЙ МИНУС',
-      category: 'АЛГЕБРА',
-      baseExpression: 'x - 2x',
-      script: `Икс минус два икс. Короткий пример, в котором легко потерять минус.
-
-Посмотри на первый икс. Перед ним нет числа, но мы всегда можем дописать единицу.
-
-Теперь видно, сколько иксов было в начале. Один. А вычитаем два.
-
-Один минус два — минус один.
-
-Умножаем минус один на икс. Единицу можно убрать из записи, а минус обязательно оставляем.
-
-Ответ — минус икс.
-
-Для проверки подставим вместо икса три. Три минус шесть — минус три. Всё сходится.`,
-      steps: [
-        {
-          id: 'nx1',
-          startTime: 0,
-          endTime: 6.0,
-          triggerWord: 'можем дописать единицу',
-          headlineWhite: 'СКРЫТАЯ',
-          headlineAccent: 'ЕДИНИЦА',
-          accentMode: 'lime',
-          action: 'reveal_hidden_factor',
-          topExpressionOverride: '1x - 2x',
-          cards: [
-            { id: 'c1x', text: '1x', color: 'purple' },
-            { id: 'c2x', text: '− 2x', color: 'purple' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Перед первым x стоит 1.',
-          captionAccent: 'Вычитаем два из одного.',
-        },
-        {
-          id: 'nx2',
-          startTime: 6.0,
-          endTime: 13.0,
-          triggerWord: 'один минус два — минус один',
-          headlineWhite: 'СЧИТАЕМ',
-          headlineAccent: 'КОЭФФИЦИЕНТ',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          topExpressionOverride: '1x - 2x',
-          subEquation: '1 − 2 = −1',
-          cards: [{ id: 'cm1x', text: '− 1x', color: 'purple' }],
-          transitionStyle: 'morph',
-          caption: 'Единицу убираем из записи,',
-          captionAccent: 'а минус обязательно оставляем.',
-          captionAccentColored: true,
-        },
-        {
-          id: 'nx3',
-          startTime: 13.0,
-          endTime: 22.0,
-          triggerWord: 'ответ — минус икс',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          belowCardsFormula: 'x = 3  ⇒  3 − 6 = −3',
-          cards: [{ id: 'cmx', text: '− x', color: 'purple' }],
-          transitionStyle: 'morph',
-          caption: 'Проверка: при x = 3 всё сходится.',
-        },
-      ],
-    },
+    manifest: PRESET_09_NEGATIVE_X,
   },
   {
     code: '10',
@@ -1106,91 +668,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Вложенные скобки',
     expression: '4x - (2x - (x - 3))',
     topic: 'Двойная смена знака',
-    durationSec: 28.0,
+    durationSec: 49.6,
     hasReferenceVideo: false,
-    manifest: {
-      id: '10-vlozhennye-skobki',
-      title: 'ВЛОЖЕННЫЕ СКОБКИ',
-      category: 'АЛГЕБРА',
-      baseExpression: '4x - (2x - (x - 3))',
-      script: `Здесь одни скобки спрятались внутри других. И перед каждой парой стоит минус. Будем раскрывать их по очереди.
-
-Четыре икс пока оставим в покое. Заглянем внутрь большой скобки.
-
-Там из двух икс вычитаем маленькую скобку. В ней икс минус три.
-
-Раскрываем маленькую скобку. Получаем два икс минус икс плюс три. Упрощаем. Остаётся икс плюс три.
-
-И вот здесь легко остановиться слишком рано. Перед большой скобкой нас всё ещё ждёт минус!
-
-Из четырёх икс вычитаем всю сумму. Получаем четыре икс минус икс минус три.
-
-Четыре икс минус икс — три икс.
-
-Ответ — три икс минус три. Заметь, тройка поменяла знак дважды.`,
-      steps: [
-        {
-          id: 'v1',
-          startTime: 0,
-          endTime: 7.0,
-          triggerWord: 'раскрывать по очереди',
-          headlineWhite: 'ВНУТРЕННЯЯ',
-          headlineAccent: 'СКОБКА',
-          accentMode: 'lime',
-          action: 'highlight_terms',
-          topExpressionOverride: '2x - (x - 3)',
-          cards: [
-            { id: 'v2x', text: '2x', color: 'purple' },
-            { id: 'vx', text: '− x', color: 'purple' },
-            { id: 'v3', text: '+ 3', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Сначала раскрываем малую скобку:',
-          captionAccent: '2x − x + 3 = x + 3.',
-        },
-        {
-          id: 'v2',
-          startTime: 7.0,
-          endTime: 15.0,
-          triggerWord: 'всё ещё ждёт минус',
-          headlineWhite: 'ВНЕШНИЙ',
-          headlineAccent: 'МИНУС',
-          accentMode: 'lime',
-          action: 'highlight_sign',
-          target: 'minus_bracket',
-          annotationText: 'не забудь!',
-          topExpressionOverride: '4x - (x + 3)',
-          cards: [
-            { id: 'v4x', text: '4x', color: 'purple' },
-            { id: 'vmx', text: '− x', color: 'purple' },
-            { id: 'vm3', text: '− 3', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Внешний минус снова меняет знаки:',
-          captionAccent: '4x − x − 3.',
-          captionAccentColored: true,
-        },
-        {
-          id: 'v3',
-          startTime: 15.0,
-          endTime: 28.0,
-          triggerWord: 'тройка поменяла знак дважды',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          subEquation: '=',
-          cards: [
-            { id: 'v3x', text: '3x', color: 'purple' },
-            { id: 'vm3', text: '− 3', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: '4x − x = 3x.',
-          captionAccent: 'Тройка сменила знак дважды!',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    manifest: PRESET_10_NESTED,
   },
   {
     code: '11',
@@ -1198,91 +678,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Умножение многочленов',
     expression: '(2x - 3)(x + 4)',
     topic: 'Четыре произведения',
-    durationSec: 28.0,
+    durationSec: 55.3,
     hasReferenceVideo: false,
-    manifest: {
-      id: '11-umnozhenie-mnogochlenov',
-      title: 'УМНОЖЕНИЕ СКОБОК',
-      category: 'АЛГЕБРА',
-      baseExpression: '(2x - 3)·(x + 4)',
-      script: `Две скобки перемножаются. В каждой по два слагаемых. Значит, до упрощения должно получиться четыре произведения. Это удобный способ проверить, всё ли мы учли.
-
-В первой скобке два икс минус три. Во второй — икс плюс четыре.
-
-Берём два икс. Умножаем на икс — получаем два икс в квадрате. Умножаем на четыре — плюс восемь икс.
-
-Теперь очередь минус трёх. Знак берём с собой.
-
-Умножаем на икс — минус три икс. Умножаем на четыре — минус двенадцать.
-
-Все четыре произведения на месте.
-
-В середине можно объединить восемь икс и минус три икс. Получится плюс пять икс.
-
-А квадрат и число остаются на своих местах.
-
-Ответ — два икс в квадрате плюс пять икс минус двенадцать.`,
-      steps: [
-        {
-          id: 'mn1',
-          startTime: 0,
-          endTime: 7.0,
-          triggerWord: 'берём два икс',
-          headlineWhite: 'УМНОЖАЕМ',
-          headlineAccent: 'НА 2X',
-          accentMode: 'lime',
-          action: 'drop_term',
-          subEquation: '2x · x  и  2x · 4',
-          cards: [
-            { id: 'm2x2', text: '2x²', color: 'purple' },
-            { id: 'm8x', text: '+ 8x', color: 'purple' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Первые два произведения:',
-          captionAccent: '2x² + 8x.',
-        },
-        {
-          id: 'mn2',
-          startTime: 7.0,
-          endTime: 15.0,
-          triggerWord: 'очередь минус трёх',
-          headlineWhite: 'УМНОЖАЕМ',
-          headlineAccent: 'НА −3',
-          accentMode: 'lime',
-          action: 'drop_term',
-          subEquation: '(−3) · x  и  (−3) · 4',
-          cards: [
-            { id: 'm2x2', text: '2x²', color: 'purple' },
-            { id: 'm8x', text: '+ 8x', color: 'purple' },
-            { id: 'm3x', text: '− 3x', color: 'purple' },
-            { id: 'm12', text: '− 12', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Все 4 произведения на месте.',
-          captionAccent: 'Знак −3 берём с собой.',
-        },
-        {
-          id: 'mn3',
-          startTime: 15.0,
-          endTime: 28.0,
-          triggerWord: 'объединить восемь икс и минус три икс',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          subEquation: '8x − 3x = +5x',
-          cards: [
-            { id: 'm2x2', text: '2x²', color: 'purple' },
-            { id: 'm5x', text: '+ 5x', color: 'purple' },
-            { id: 'm12', text: '− 12', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Квадрат и число остаются на месте.',
-          captionAccent: '2x² + 5x − 12',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    manifest: PRESET_11_POLY_PRODUCT,
   },
   {
     code: '12',
@@ -1290,87 +688,9 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Взаимное уничтожение слагаемых',
     expression: '-(5x²y + 7x²y² - 3x²y - 2y) + (-3x²y² + 5x²y + 4y) - (7x²y - 7x²y²)',
     topic: 'Три скобки и сокращение',
-    durationSec: 32.0,
+    durationSec: 75.8,
     hasReferenceVideo: false,
-    manifest: {
-      id: '12-uchebnik-minus-a-plus-b-minus-c',
-      title: 'ВЗАИМНОЕ УНИЧТОЖЕНИЕ',
-      category: 'АЛГЕБРА',
-      baseExpression: '-(...)+(...)-(...)',
-      script: `В этом длинном примере сразу четыре слагаемых взаимно уничтожатся. Чтобы их заметить, сначала разберёмся со знаками.
-
-У нас три скобки. Перед первой минус, перед второй плюс, перед третьей снова минус.
-
-Начнём с первой. Меняем все четыре знака. Получается минус пять, минус семь, плюс три и плюс два. Буквы и их степени остаются на месте.
-
-Во второй скобке сохраняем знаки. Минус три, плюс пять и плюс четыре.
-
-В последней скобке меняем оба знака. Получаем минус семь и плюс семь.
-
-Сначала соберём те, где обе буквы в квадрате. Коэффициенты — минус семь, минус три и плюс семь. Минус семь и плюс семь дают ноль. Остаётся минус три икс в квадрате игрек в квадрате.
-
-Теперь берём слагаемые, где в квадрате только икс. Минус пять и плюс пять тоже дают ноль. Осталось три минус семь — минус четыре.
-
-И наконец, два игрек плюс четыре игрек — шесть игрек.
-
-Вот и всё. Из девяти слагаемых осталось три.`,
-      steps: [
-        {
-          id: 'c1',
-          startTime: 0,
-          endTime: 10.0,
-          triggerWord: 'сначала соберём обе буквы в квадрате',
-          headlineWhite: 'ГРУППА',
-          headlineAccent: 'X²Y²',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          topExpressionOverride: '-7x²y² - 3x²y² + 7x²y²',
-          subEquation: '−7 + 7 = 0',
-          cards: [{ id: 'g1', text: '− 3x²y²', color: 'purple' }],
-          transitionStyle: 'morph',
-          caption: '−7 и +7 взаимно уничтожаются!',
-          captionAccent: 'Остаётся −3x²y².',
-        },
-        {
-          id: 'c2',
-          startTime: 10.0,
-          endTime: 20.0,
-          triggerWord: 'в квадрате только икс',
-          headlineWhite: 'ГРУППА',
-          headlineAccent: 'X²Y',
-          accentMode: 'lime',
-          action: 'collect_constants',
-          topExpressionOverride: '-5x²y + 3x²y + 5x²y - 7x²y',
-          subEquation: '−5 + 5 = 0  ·  3 − 7 = −4',
-          cards: [
-            { id: 'g1', text: '− 3x²y²', color: 'purple' },
-            { id: 'g2', text: '− 4x²y', color: 'purple' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Вторая пара (−5 и +5) даёт ноль.',
-          captionAccent: 'Остаётся −4x²y.',
-        },
-        {
-          id: 'c3',
-          startTime: 20.0,
-          endTime: 32.0,
-          triggerWord: 'из девяти слагаемых осталось три',
-          headlineWhite: 'ИТОГОВЫЙ',
-          headlineAccent: 'ОТВЕТ',
-          accentMode: 'lime',
-          action: 'show_final_answer',
-          topExpressionOverride: '2y + 4y = 6y',
-          subEquation: '=',
-          cards: [
-            { id: 'g1', text: '− 3x²y²', color: 'purple' },
-            { id: 'g2', text: '− 4x²y', color: 'purple' },
-            { id: 'g3', text: '+ 6y', color: 'orange' },
-          ],
-          transitionStyle: 'fade',
-          caption: 'Из девяти слагаемых осталось три.',
-        },
-      ],
-    },
+    manifest: PRESET_12_CANCELLATION,
   },
   {
     code: '13',
@@ -1378,102 +698,8 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Тема целиком: 4 правила раскрытия',
     expression: '5 - (3x - 2)',
     topic: 'Обзорный урок (4 примера)',
-    durationSec: 30.0,
+    durationSec: 46.5,
     hasReferenceVideo: false,
-    manifest: {
-      id: '13-tema-celikom',
-      title: 'ВСЕ ПРАВИЛА СКОБОК',
-      category: 'АЛГЕБРА',
-      baseExpression: '+(a - b)  ·  -(a - b)  ·  k(a - b)',
-      script: `Один знак перед скобкой может изменить весь ответ. А если перед скобкой стоит число с буквой, то в ответе может даже появиться куб.
-
-Давай соберём всё в одно короткое правило.
-
-Перед скобкой плюс — сохраняем знаки.
-
-Минус — меняем каждый знак внутри.
-
-Стоит множитель — умножаем на него каждое слагаемое.
-
-А когда скобки раскрыты, ищем одинаковые буквы с одинаковыми степенями. Складываем коэффициенты, и готово.
-
-И ещё одна привычка, которая спасает от ошибок. Когда двигаешь слагаемое, всегда забирай его знак с собой.`,
-      steps: [
-        {
-          id: 'all1',
-          startTime: 0,
-          endTime: 7.5,
-          triggerWord: 'перед скобкой плюс',
-          headlineWhite: 'ПРАВИЛО 1:',
-          headlineAccent: 'ПЛЮС',
-          accentMode: 'lime',
-          action: 'drop_term',
-          topExpressionOverride: '(2a + 3b) + (a - b)',
-          cards: [
-            { id: 'r1', text: '3a', color: 'purple' },
-            { id: 'r2', text: '+ 2b', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Перед скобкой плюс —',
-          captionAccent: 'сохраняем все знаки.',
-        },
-        {
-          id: 'all2',
-          startTime: 7.5,
-          endTime: 15.0,
-          triggerWord: 'минус — меняем каждый знак',
-          headlineWhite: 'ПРАВИЛО 2:',
-          headlineAccent: 'МИНУС',
-          accentMode: 'lime',
-          action: 'drop_term',
-          topExpressionOverride: '5 - (3x - 2)',
-          cards: [
-            { id: 'r3', text: '− 3x', color: 'purple' },
-            { id: 'r4', text: '+ 7', color: 'orange' },
-          ],
-          transitionStyle: 'morph',
-          caption: 'Перед скобкой минус —',
-          captionAccent: 'меняем каждый знак внутри.',
-          captionAccentColored: true,
-        },
-        {
-          id: 'all3',
-          startTime: 15.0,
-          endTime: 22.5,
-          triggerWord: 'стоит множитель',
-          headlineWhite: 'ПРАВИЛО 3:',
-          headlineAccent: 'МНОЖИТЕЛЬ',
-          accentMode: 'lime',
-          action: 'show_distribution_arcs',
-          topExpressionOverride: '-5a·(2a² - 3ab)',
-          cards: [
-            { id: 'r5', text: '− 10a³', color: 'purple' },
-            { id: 'r6', text: '+ 15a²b', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Умножаем множитель на',
-          captionAccent: 'каждое слагаемое в скобке.',
-        },
-        {
-          id: 'all4',
-          startTime: 22.5,
-          endTime: 30.0,
-          triggerWord: 'всегда забирай знак с собой',
-          headlineWhite: 'ГЛАВНАЯ',
-          headlineAccent: 'ПРИВЫЧКА',
-          accentMode: 'lime',
-          action: 'swap_terms',
-          topExpressionOverride: '7 - 3x',
-          cards: [
-            { id: 'r7', text: '− 3x', color: 'purple' },
-            { id: 'r8', text: '+ 7', color: 'orange' },
-          ],
-          transitionStyle: 'slide',
-          caption: 'Когда двигаешь слагаемое,',
-          captionAccent: 'всегда забирай его знак с собой.',
-          captionAccentColored: true,
-        },
-      ],
-    },
+    manifest: PRESET_13_FOUR_RULES,
   },
 ];
