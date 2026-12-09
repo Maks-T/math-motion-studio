@@ -86,6 +86,8 @@ export const ScenarioStepSchema = z.object({
   topExpressionOverride: z.string().optional(),
   /** Tilted annotation text below a highlighted top token (e.g. 'вот он', 'скрытый +') */
   annotationText: z.string().optional(),
+  /** show_distribution_arcs: draw only the arrow (and underline) to the N-th term inside the bracket (0-based); omit to draw all */
+  arcTermIndex: z.number().int().min(0).optional(),
   /** Intermediate formula line between top expression and cards (e.g. '(+3x) × (−1)' or '=') */
   subEquation: z.string().optional(),
   /** Optional formula hint shown right below the cards (e.g. '(−) × (−) = (+)') */

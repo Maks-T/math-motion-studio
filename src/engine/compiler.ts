@@ -523,12 +523,14 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
       const insideTermIndices = baseTokens
         .map((t, i) => (t.insideBracket && (t.type === 'variable' || t.type === 'constant') ? i : -1))
         .filter((i) => i !== -1);
-      for (const ti of insideTermIndices) {
+      const onlyTerm = step.action === 'show_distribution_arcs' ? step.arcTermIndex : undefined;
+      insideTermIndices.forEach((ti, pos) => {
+        if (onlyTerm !== undefined && pos !== onlyTerm) return;
         underlines.push({
           tokenIndex: ti,
           color: baseTokens[ti].color,
         });
-      }
+      });
     } else if (step.action === 'reveal_hidden_plus') {
       const insideTermIndices = baseTokens
         .map((t, i) => (t.insideBracket && (t.type === 'variable' || t.type === 'constant') ? i : -1))
@@ -590,7 +592,8 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
         .map((t, i) => (t.insideBracket && (t.type === 'variable' || t.type === 'constant') ? i : -1))
         .filter((i) => i !== -1);
       if (multIdx !== -1) {
-        insideIndices.forEach((ti) => {
+        insideIndices.forEach((ti, pos) => {
+          if (step.arcTermIndex !== undefined && pos !== step.arcTermIndex) return;
           arcs.push({
             fromTokenIndex: multIdx,
             toTarget: 'topToken',

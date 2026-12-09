@@ -628,8 +628,8 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Одночлен на многочлен с минусом',
     expression: '-5a(2a² - 3ab)',
     topic: 'Степени и одночлены',
-    durationSec: 50.5,
-    hasReferenceVideo: false,
+    durationSec: 55.9,
+    hasReferenceVideo: true,
     manifest: PRESET_06_MONOMIAL_MINUS,
   },
   {
@@ -638,8 +638,8 @@ export const SCRIPT_LIBRARY: ScriptLibraryItem[] = [
     title: 'Одночлен на трёхчлен',
     expression: '3ab·(a + 2b + c)',
     topic: 'Три стрелки раскрытия',
-    durationSec: 45.6,
-    hasReferenceVideo: false,
+    durationSec: 56.5,
+    hasReferenceVideo: true,
     manifest: PRESET_07_MONOMIAL_TRINOMIAL,
   },
   {
