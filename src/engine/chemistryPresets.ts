@@ -649,31 +649,23 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
   subject: 'chemistry',
   category: 'ХИМИЯ',
   baseExpression: '2H₂O',
-  script: `Почему запись 2H₂ и 4H — это вообще не одно и то же?
+  script: `В записи два аш два о стоят две разные цифры. Их постоянно путают.
 
-Запомни два числа в химической формуле.
+Большая цифра спереди — это коэффициент. Она показывает число молекул. Здесь их две.
 
-Большая цифра СПЕРЕДИ — это коэффициент. Она показывает число отдельных молекул.
+Маленькая цифра снизу — это индекс. Она показывает число атомов в одной молекуле. В одной молекуле воды два атома водорода и один атом кислорода. У кислорода индекс не написан — значит, он равен единице.
 
-Маленькая цифра СНИЗУ справа — это индекс. Она показывает число атомов внутри одной молекулы.
+Теперь частая ошибка. Здесь считают всего два атома водорода. Но ведь молекул две!
 
-Смотри на 2H₂O: коэффициент 2 означает две молекулы воды.
+Коэффициент умножает каждый индекс. Водорода — два умножить на два, четыре атома. Кислорода — два умножить на один, два атома.
 
-Частая ошибка: считают, что здесь всего два атома водорода.
-
-Нет! Коэффициент умножает каждый индекс в молекуле.
-
-Водорода: 2 умножить на 2 — получаем 4 атома H.
-
-Кислорода: у него скрытый индекс 1, умножаем на 2 — получаем 2 атома O.
-
-Итог: в 2H₂O — четыре атома водорода и два атома кислорода!`,
+Итого шесть атомов: четыре водорода и два кислорода. Коэффициент — сколько молекул. Индекс — сколько атомов в одной молекуле.`,
   steps: [
     {
       id: 'c1_1',
       startTime: 0.0,
-      endTime: 3.2,
-      triggerWord: 'не одно и то же',
+      endTime: 6.4,
+      triggerWord: 'в записи два аш',
       headlineWhite: 'ИНДЕКС И',
       headlineAccent: 'КОЭФФИЦИЕНТ',
       accentMode: 'lime',
@@ -685,8 +677,8 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
     },
     {
       id: 'c1_2',
-      startTime: 3.2,
-      endTime: 6.8,
+      startTime: 6.4,
+      endTime: 12.0,
       triggerWord: 'большая цифра спереди',
       headlineWhite: 'ЦИФРА СПЕРЕДИ',
       headlineAccent: 'КОЭФФИЦИЕНТ',
@@ -701,8 +693,8 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
     },
     {
       id: 'c1_3',
-      startTime: 6.8,
-      endTime: 10.6,
+      startTime: 12.0,
+      endTime: 25.05,
       triggerWord: 'маленькая цифра снизу',
       headlineWhite: 'ЦИФРА СНИЗУ',
       headlineAccent: 'ИНДЕКС',
@@ -721,9 +713,9 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
     },
     {
       id: 'c1_4',
-      startTime: 10.6,
-      endTime: 14.2,
-      triggerWord: 'частая ошибка',
+      startTime: 25.05,
+      endTime: 30.85,
+      triggerWord: 'теперь частая ошибка',
       headlineWhite: 'ЧАСТАЯ',
       headlineAccent: 'ОШИБКА',
       accentMode: 'coral',
@@ -736,9 +728,9 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
     },
     {
       id: 'c1_5',
-      startTime: 14.2,
-      endTime: 18.2,
-      triggerWord: 'коэффициент умножает каждый индекс',
+      startTime: 30.85,
+      endTime: 39.75,
+      triggerWord: 'коэффициент умножает каждый',
       headlineWhite: 'УМНОЖАЕМ',
       headlineAccent: 'НА КОЭФФИЦИЕНТ',
       accentMode: 'lime',
@@ -756,9 +748,9 @@ export const CHEM_01_FORMULA_COEFF: ScenarioManifest = {
     },
     {
       id: 'c1_6',
-      startTime: 18.2,
-      endTime: 22.0,
-      triggerWord: 'всего 6 атомов',
+      startTime: 39.75,
+      endTime: 48.29,
+      triggerWord: 'итого шесть атомов',
       headlineWhite: 'ИТОГОВЫЙ',
       headlineAccent: 'СОСТАВ',
       accentMode: 'lime',
