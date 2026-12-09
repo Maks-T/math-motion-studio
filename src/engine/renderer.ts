@@ -467,8 +467,7 @@ function drawCrossArrows(
 ) {
   const { crossArrows } = frame.compiledStep;
   if (crossArrows.length === 0) return;
-  const p = frame.crossArrowProgress;
-  if (p <= 0.01) return;
+  if (frame.crossArrowProgress <= 0.01) return;
 
   ctx.save();
   const ROMAN_TO_ARABIC: Record<string, string> = {
@@ -481,10 +480,17 @@ function drawCrossArrows(
     VII: '7',
   };
 
-  for (const arrow of crossArrows) {
+  const nCross = crossArrows.length;
+  for (let ai = 0; ai < nCross; ai++) {
+    const arrow = crossArrows[ai];
     const src = tokenRects[arrow.fromTokenIndex];
     const dst = tokenRects[arrow.toTokenIndex];
     if (!src || !dst) continue;
+
+    // Cross arrows are drawn one after another, not both at once
+    const p =
+      nCross > 1 ? Math.max(0, Math.min(1, frame.crossArrowProgress * nCross - ai)) : frame.crossArrowProgress;
+    if (p <= 0.01) continue;
 
     const goingRight = dst.centerX > src.centerX;
     const startX = src.centerX + (goingRight ? 18 : -18);
@@ -723,13 +729,24 @@ function drawArcs(
   const { arcs } = frame.compiledStep;
   if (arcs.length === 0) return;
 
-  const p = frame.arcProgress;
-  if (p <= 0.01) return;
+  const pAll = frame.arcProgress;
+  if (pAll <= 0.01) return;
+  const nArcs = arcs.length;
 
   ctx.save();
-  for (const arc of arcs) {
+  for (let ai = 0; ai < nArcs; ai++) {
+    const arc = arcs[ai];
     const src = tokenRects[arc.fromTokenIndex];
     if (!src) continue;
+
+    // Arrows play one after another: arrow k starts when arrow k-1 is finished and stays on screen.
+    let p = pAll;
+    if (nArcs > 1) {
+      const local = Math.max(0, Math.min(1, pAll * nArcs - ai));
+      p = local * local * (3 - 2 * local);
+    }
+    if (p <= 0.01) continue;
+    ctx.globalAlpha = 1;
 
     if (arc.toTarget === 'card') {
       const targetCard = frame.cards[arc.toIndex];

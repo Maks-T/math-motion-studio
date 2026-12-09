@@ -1277,7 +1277,13 @@ export function evaluateTimelineAt(
     });
   }
 
-  const arcProgress = easeInOutCubic(Math.min(1, stepProgress / 0.55));
+  // One arrow: ramps over the first 55% of the step (as before). Several arrows are played one after
+  // another by the renderer, so the ramp is stretched and left linear over the whole sequence.
+  const nArcs = compiledStep.arcs.length;
+  const arcProgress =
+    nArcs > 1
+      ? Math.min(1, stepProgress / Math.min(0.92, 0.18 + 0.34 * nArcs))
+      : easeInOutCubic(Math.min(1, stepProgress / 0.55));
   const underlineProgress = easeOutCubic(Math.min(1, stepProgress / 0.28));
   const wrongCrossProgress = easeOutCubic(Math.max(0, Math.min(1, (stepProgress - 0.22) / 0.28)));
   const crossArrowProgress = easeInOutCubic(Math.min(1, stepProgress / 0.58));
