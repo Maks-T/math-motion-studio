@@ -1,0 +1,23 @@
+{
+  "code": "04",
+  "title": "Плюс перед скобкой",
+  "topic": "Приведение подобных",
+  "expression": "(2a + 3b) + (a - b)",
+  "hook": "Здесь две скобки, а менять знаки вообще не придётся.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "знаки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "rendered",
+  "audio": "lessons/algebra/brackets-signs/04-plus-pered-skobkoy/04-plus-pered-skobkoy.voice.wav",
+  "video": "lessons/algebra/brackets-signs/04-plus-pered-skobkoy/04-plus-pered-skobkoy.video.mp4",
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "order": [
+    "chem-04-mr-al2so43",
+    "chem-03-mr-h2so4",
+    "chem-05-valence-find",
+    "chem-06-valence-cross",
+    "chem-01-formula-coeff",
+    "chem-02-brackets-atoms",
+    "03-minus-pered-skobkoy",
+    "02-minus-v-nachale-skobki",
+    "01-minus-pered-skobkoy-bazovyy",
+    "04-plus-pered-skobkoy",
+    "05-umnozhenie-na-skobku-so-znakom",
+    "06-odnochlen-na-mnogochlen-minus",
+    "07-odnochlen-na-trehchlen",
+    "08-podobnye-slagaemye-koeff-1",
+    "09-podobnye-slagaemye-otvet-minus-x",
+    "10-vlozhennye-skobki",
+    "11-umnozhenie-mnogochlenov",
+    "12-vzaimnoe-unichtozhenie-slagaemyh",
+    "13-tema-celikom-4-pravila"
+  ],
+  "lessons": {
+    "chem-04-mr-al2so43": {
+      "code": "Х-01",
+      "subject": "chemistry",
+      "duration": 30.5,
+      "stepCount": 8,
+      "timelineSha256": "3bbcf1bbf961ed5444e47770272023ba1f25e5c44028aa787c6b868d9b735d13",
+      "framesSha256": "3082d2d1d7d73e44878c8fe5a9231ccfffc92e5bee3ea5ed0f54db207e213a01"
+    },
+    "chem-03-mr-h2so4": {
+      "code": "Х-02",
+      "subject": "chemistry",
+      "duration": 25,
+      "stepCount": 7,
+      "timelineSha256": "1f2a236b4ba9890c37c59c017bdd7d6197e92524732dc581bbd593e92b25236f",
+      "framesSha256": "0e03869a76c9fb37dbef0da90b7db7d3d811cc562132737a26e93d0bddb0c2c2"
+    },
+    "chem-05-valence-find": {
+      "code": "Х-03",
+      "subject": "chemistry",
+      "duration": 26.5,
+      "stepCount": 7,
+      "timelineSha256": "fde4317a9a7da5921953177ffb1ab72f81d69e3f1233fa936f3293c4a2251a09",
+      "framesSha256": "0522ee09c3001a237d6872d692a126d97e803ce43f073901d07d8e312a743b7e"
+    },
+    "chem-06-valence-cross": {
+      "code": "Х-04",
+      "subject": "chemistry",
+      "duration": 26.8,
+      "stepCount": 7,
+      "timelineSha256": "e7271cad9e525c9eb9f750d8d7e18e08a0a9eb1081deee7525f208470c6eeec7",
+      "framesSha256": "290d0f4108c5644d0f33b635b2357dfc9c8689c94b4283ec832fec4f2f3477de"
+    },
+    "chem-01-formula-coeff": {
+      "code": "Х-05",
+      "subject": "chemistry",
+      "duration": 22,
+      "stepCount": 6,
+      "timelineSha256": "c243f2448cc94c1cd1632059d07c50f45dcae3153c88fc7cbb95074eb6cfdb33",
+      "framesSha256": "545a597d6fbb0bcfdf2502a0cdcebf25806a3e0e4a6dff38c91eea444ab30ac9"
+    },
+    "chem-02-brackets-atoms": {
+      "code": "Х-06",
+      "subject": "chemistry",
+      "duration": 22.8,
+      "stepCount": 6,
+      "timelineSha256": "0fa7f70bb191bea295b9dcb59ec07b78a79947d691e78f50239e04c4468f6522",
+      "framesSha256": "56dfaca1ca0a702a6b41d8f213c91bfd9a6daeb863cbb7d2256aabcce1158714"
+    },
+    "03-minus-pered-skobkoy": {
+      "code": "03",
+      "subject": "algebra",
+      "duration": 46.2,
+      "stepCount": 14,
+      "timelineSha256": "e01ead004c7c39028bed9580f5b76198ed8a43c83c6139fa6868d9b83fafdf8f",
+      "framesSha256": "aac9388e2747c31c8a5d1513e7c3b9e7b12c25e0a51f9684ba29f83156af453b"
+    },
+    "02-minus-v-nachale-skobki": {
+      "code": "02",
+      "subject": "algebra",
+      "duration": 35.8,
+      "stepCount": 13,
+      "timelineSha256": "09527ed39e96af53fe1eb99af2ce4a638cd246149cfac99be56b1d37b2f355d2",
+      "framesSha256": "556cc04c246ecd51ad82cd49ae74d32002a42974c0e4e29d8eb1f1aeb612865a"
+    },
+    "01-minus-pered-skobkoy-bazovyy": {
+      "code": "01",
+      "subject": "algebra",
+      "duration": 46.91,
+      "stepCount": 15,
+      "timelineSha256": "8bbfd57e4c69d41dbd04ff3116e93e7b996b10071b038f5c55dd4db22cb7092e",
+      "framesSha256": "939f7533bf124f769e208c8beaf046a900c4a9de08d27cea9ad6379e0dd96721"
+    },
+    "04-plus-pered-skobkoy": {
+      "code": "04",
+      "subject": "algebra",
+      "duration": 39.4,
+      "stepCount": 15,
+      "timelineSha256": "1e8f3b66e59c21ec1478655e38f0002c12304a054bf771f3f0d5dafc5b470c19",
+      "framesSha256": "7cb1aa58672c721bdada82a460add3f26e338a0b757f1f8b4ea4d522e7bb9ee4"
+    },
+    "05-umnozhenie-na-skobku-so-znakom": {
+      "code": "05",
+      "subject": "algebra",
+      "duration": 45.34,
+      "stepCount": 17,
+      "timelineSha256": "4b11dd45ebc27018ea2aaa604cb5e14e7d822c577b5948b8a74d0d8328eb184f",
+      "framesSha256": "f8ccdd9e0015677501389d020d89ffaffe1134eac0b8beb778e3b800000ffda5"
+    },
+    "06-odnochlen-na-mnogochlen-minus": {
+      "code": "06",
+      "subject": "algebra",
+      "duration": 50.46,
+      "stepCount": 11,
+      "timelineSha256": "58df7a9ac6bbf36c389d5727f111b2e245e9de5fbea2d97ea2b2d20b696db315",
+      "framesSha256": "a2565b4f385ebc40df8b2fb45531b7a29f2c1a7db697ed298d8564a8973f0d7e"
+    },
+    "07-odnochlen-na-trehchlen": {
+      "code": "07",
+      "subject": "algebra",
+      "duration": 45.58,
+      "stepCount": 9,
+      "timelineSha256": "cc58097e32e407b08e2749197d62dd734cc430758e901e05c7296071d610675d",
+      "framesSha256": "7a3a5b1be6503e4678aa036885f05823fe393f4c1f2acfa80a2d4a96b57a9315"
+    },
+    "08-podobnye-slagaemye-koeff-1": {
+      "code": "08",
+      "subject": "algebra",
+      "duration": 47.13,
+      "stepCount": 8,
+      "timelineSha256": "d2f6ae296ff344876006eb9ffffd69ec63aaa705c48daf875150590437b6bdb1",
+      "framesSha256": "d2ec57b578d7593c08aa2e63caa0e5eea1fd2712f996e0e586ba8c470c9bd7b9"
+    },
+    "09-podobnye-slagaemye-otvet-minus-x": {
+      "code": "09",
+      "subject": "algebra",
+      "duration": 37.61,
+      "stepCount": 8,
+      "timelineSha256": "4f353cdaf958ddff55e544a0fbab314fdb48e7154975b5ec4362d48b5cc94c0e",
+      "framesSha256": "aef0c67d8e01dff416318a1250b9618186d4b0138020e096c70489116ae6616f"
+    },
+    "10-vlozhennye-skobki": {
+      "code": "10",
+      "subject": "algebra",
+      "duration": 49.63,
+      "stepCount": 9,
+      "timelineSha256": "453535b756e264f67711ac449c3b82a771dccb38cfc996cdcdc2e7232b14418a",
+      "framesSha256": "3867b3905b0e4a2a77d1a4511864af4767507918e9115fcd7a0f931efbcbc8e9"
+    },
+    "11-umnozhenie-mnogochlenov": {
+      "code": "11",
+      "subject": "algebra",
+      "duration": 55.3,
+      "stepCount": 12,
+      "timelineSha256": "138538ae3896a39d96a0635b74afba96dbedee05d9672016f3ea485fb01353cf",
+      "framesSha256": "35578ddc1efb38eb4ea48054024987ad8bfc1fe3a7918f6dfeb5c1c0996aa80a"
+    },
+    "12-vzaimnoe-unichtozhenie-slagaemyh": {
+      "code": "12",
+      "subject": "algebra",
+      "duration": 75.76,
+      "stepCount": 12,
+      "timelineSha256": "f83287dccb002d01e8170226e1c0bfe3afab5be2c3fa16f90219862ed2847021",
+      "framesSha256": "bdcf6ecfb9283aacbf77aac7c17089822b4b08e16e62cc2e2d20ae01b0896682"
+    },
+    "13-tema-celikom-4-pravila": {
+      "code": "13",
+      "subject": "algebra",
+      "duration": 46.53,
+      "stepCount": 9,
+      "timelineSha256": "9d1a99a20ff9d6cce26697895ae9cbaea7b3e9ae8ee58052a07665f71320f234",
+      "framesSha256": "af6cd71f31665e4ba039eda3f49d71b84d577f172f57ed5deb620bc29f8f4278"
+    }
+  }
+}

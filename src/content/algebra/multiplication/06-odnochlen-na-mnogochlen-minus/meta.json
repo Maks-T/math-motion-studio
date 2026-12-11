@@ -1,0 +1,23 @@
+{
+  "code": "06",
+  "title": "Одночлен на многочлен с минусом",
+  "topic": "Степени и одночлены",
+  "expression": "-5a(2a² - 3ab)",
+  "hook": "Откуда в ответе куб, если в скобках самая большая степень — квадрат?",
+  "tags": [
+    "алгебра",
+    "одночлены",
+    "степени",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

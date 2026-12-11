@@ -5,8 +5,8 @@ import {
   SUBJECT_THEMES,
   SubjectId,
   ValidationIssue,
-} from '../engine/dsl';
-import { ScriptLibraryItem } from '../engine/presets';
+} from '../core/dsl';
+import { ScriptLibraryItem } from '../catalog';
 
 interface AiDirectorViewProps {
   initialExpression: string;

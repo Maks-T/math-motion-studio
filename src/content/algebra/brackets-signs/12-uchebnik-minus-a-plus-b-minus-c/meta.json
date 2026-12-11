@@ -1,0 +1,23 @@
+{
+  "code": "12",
+  "title": "Взаимное уничтожение слагаемых",
+  "topic": "Три скобки и сокращение",
+  "expression": "-(5x²y + 7x²y² - 3x²y - 2y) + (-3x²y² + 5x²y + 4y) - (7x²y - 7x²y²)",
+  "hook": "В этом длинном примере сразу четыре слагаемых взаимно уничтожатся. Чтобы их заметить, сначала разберёмся со знаками.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "подобные",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

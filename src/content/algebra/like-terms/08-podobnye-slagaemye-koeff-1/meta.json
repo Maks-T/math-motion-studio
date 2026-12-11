@@ -1,0 +1,22 @@
+{
+  "code": "08",
+  "title": "Подобные слагаемые (коэфф. 1)",
+  "topic": "Скрытая единица",
+  "expression": "3x + 4x - 6x",
+  "hook": "В начале строки три икса, потом ещё четыре, а в ответе останется всего один.",
+  "tags": [
+    "алгебра",
+    "подобные",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

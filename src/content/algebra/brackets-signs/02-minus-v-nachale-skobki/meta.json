@@ -1,0 +1,23 @@
+{
+  "code": "02",
+  "title": "Минус в начале строки",
+  "topic": "Скрытый множитель −1",
+  "expression": "-(3x - 2)",
+  "hook": "Минус в самом начале строки выглядит одиноким. На самом деле за ним прячется целый множитель. Минус один.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "знаки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "rendered",
+  "audio": null,
+  "video": "lessons/algebra/brackets-signs/02-minus-v-nachale-skobki/02-minus-v-nachale-skobki.video.mp4",
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

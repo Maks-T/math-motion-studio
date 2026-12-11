@@ -9,8 +9,8 @@ import {
   VolumeX,
   Columns2,
 } from 'lucide-react';
-import { CompiledTimeline, SubjectTheme } from '../engine/dsl';
-import { renderFrame } from '../engine/renderer';
+import { CompiledTimeline, SubjectTheme } from '../core/dsl';
+import { renderFrame } from '../core/renderer';
 import { formatTimeShort } from './TimelinePanel';
 
 interface CanvasPreviewProps {

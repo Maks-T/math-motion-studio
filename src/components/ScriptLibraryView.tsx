@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Play, Sparkles } from 'lucide-react';
-import { SUBJECT_THEMES, SubjectId } from '../engine/dsl';
-import { ScriptLibraryItem } from '../engine/presets';
+import { SUBJECT_THEMES, SubjectId } from '../core/dsl';
+import { getSubject } from '../core/plugin';
+import { ScriptLibraryItem } from '../catalog';
 
 interface ScriptLibraryViewProps {
   library: ScriptLibraryItem[];
@@ -45,6 +46,43 @@ export const ScriptLibraryView: React.FC<ScriptLibraryViewProps> = ({
         item.manifest.script.toLowerCase().includes(q)
     );
   }, [library, subjectFilter, query]);
+
+  const groupedModules = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        key: string;
+        subject: SubjectId;
+        title: string;
+        textbookRef?: string;
+        order: number;
+        items: ScriptLibraryItem[];
+      }
+    >();
+
+    for (const item of filtered) {
+      const key = `${item.subject}/${item.module}`;
+      let group = groups.get(key);
+      if (!group) {
+        const mod = getSubject(item.subject).modules.find((m) => m.id === item.module);
+        group = {
+          key,
+          subject: item.subject,
+          title: mod?.title ?? item.module,
+          textbookRef: mod?.textbookRef,
+          order: mod?.order ?? 999,
+          items: [],
+        };
+        groups.set(key, group);
+      }
+      group.items.push(item);
+    }
+
+    const subjectRank: Record<SubjectId, number> = { chemistry: 0, algebra: 1, physics: 2 };
+    return Array.from(groups.values()).sort(
+      (a, b) => subjectRank[a.subject] - subjectRank[b.subject] || a.order - b.order
+    );
+  }, [filtered]);
 
   const activePreview =
     filtered.find((i) => i.code === selectedCode) ?? filtered[0] ?? null;
@@ -125,66 +163,103 @@ export const ScriptLibraryView: React.FC<ScriptLibraryViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#181B25] text-sm">
-                {filtered.map((item) => {
-                  const isActive = item.manifest.id === activeManifestId;
-                  const isFocused = activePreview?.code === item.code;
-                  const itemTheme = SUBJECT_THEMES[item.subject];
+                {groupedModules.map((group) => {
+                  const groupTheme = SUBJECT_THEMES[group.subject];
                   return (
-                    <tr
-                      key={item.code}
-                      onClick={() => setSelectedCode(item.code)}
-                      className={`cursor-pointer transition-colors ${
-                        isFocused ? 'bg-[#151924]' : 'hover:bg-[#11141D]'
-                      }`}
-                    >
-                      <td className="py-3 pl-6 pr-3 font-mono tabular-nums text-xs text-[#8B93A7]">
-                        {item.code}
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="font-medium text-[#F5F7FA] text-sm">
-                          {item.title}
-                        </div>
-                        <div className="text-xs text-[#7F889E] flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <span style={{ color: itemTheme.uiAccent }}>{itemTheme.label}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{item.topic}</span>
-                          {item.hasReferenceVideo && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[#D4F32A]">Есть видео-референс</span>
-                            </>
-                          )}
-                          {isActive && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[var(--studio-secondary)]">Открыт в студии</span>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                      <td
-                        className="py-3 px-3 font-mono text-xs"
-                        style={{ color: itemTheme.colors.orange }}
-                      >
-                        {item.expression}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-xs text-[#8B93A7]">
-                        {item.durationSec.toFixed(0)}с
-                      </td>
-                      <td className="py-3 pl-3 pr-6 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenInStudio(item);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F5F7FA] bg-[#1C212F] hover:bg-[#262D40] border border-[#2B3347] rounded-md transition-colors whitespace-nowrap"
+                    <React.Fragment key={group.key}>
+                      <tr className="bg-[#0E1017]">
+                        <td
+                          colSpan={5}
+                          className="py-2 pl-6 pr-6 text-[11px] font-semibold uppercase tracking-wider text-[#8B93A7]"
                         >
-                          <Play className="w-3 h-3 fill-current" />
-                          Открыть
-                        </button>
-                      </td>
-                    </tr>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-2">
+                              <span
+                                className="inline-block w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: groupTheme.uiAccent }}
+                                aria-hidden="true"
+                              />
+                              {subjectFilter === 'all' && (
+                                <span style={{ color: groupTheme.uiAccent }}>
+                                  {groupTheme.label} ·
+                                </span>
+                              )}
+                              {group.textbookRef && (
+                                <span className="text-[#CBD2E1]">{group.textbookRef}</span>
+                              )}
+                              <span className="text-[#CBD2E1]">{group.title}</span>
+                            </span>
+                            <span className="font-mono tabular-nums text-[#6E778C]">
+                              {group.items.length}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                      {group.items.map((item) => {
+                        const isActive = item.manifest.id === activeManifestId;
+                        const isFocused = activePreview?.code === item.code;
+                        const itemTheme = SUBJECT_THEMES[item.subject];
+                        return (
+                          <tr
+                            key={item.code}
+                            onClick={() => setSelectedCode(item.code)}
+                            className={`cursor-pointer transition-colors ${
+                              isFocused ? 'bg-[#151924]' : 'hover:bg-[#11141D]'
+                            }`}
+                          >
+                            <td className="py-3 pl-6 pr-3 font-mono tabular-nums text-xs text-[#8B93A7]">
+                              {item.code}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="font-medium text-[#F5F7FA] text-sm">
+                                {item.title}
+                              </div>
+                              <div className="text-xs text-[#7F889E] flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span style={{ color: itemTheme.uiAccent }}>{itemTheme.label}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{item.topic}</span>
+                                {item.hasReferenceVideo && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-[#D4F32A]">Есть видео-референс</span>
+                                  </>
+                                )}
+                                {isActive && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-[var(--studio-secondary)]">
+                                      Открыт в студии
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                            <td
+                              className="py-3 px-3 font-mono text-xs"
+                              style={{ color: itemTheme.colors.orange }}
+                            >
+                              {item.expression}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono tabular-nums text-xs text-[#8B93A7]">
+                              {item.durationSec.toFixed(0)}с
+                            </td>
+                            <td className="py-3 pl-3 pr-6 text-right">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenInStudio(item);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F5F7FA] bg-[#1C212F] hover:bg-[#262D40] border border-[#2B3347] rounded-md transition-colors whitespace-nowrap"
+                              >
+                                <Play className="w-3 h-3 fill-current" />
+                                Открыть
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </React.Fragment>
                   );
                 })}
               </tbody>

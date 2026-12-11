@@ -1,17 +1,18 @@
 import 'dotenv/config';
+import './src/subjects/register';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
-import { validateManifest } from './src/engine/compiler';
-import { SUBJECT_THEMES, SubjectId } from './src/engine/dsl';
+import { validateManifest } from './src/core/compiler';
+import { SUBJECT_THEMES, SubjectId } from './src/core/dsl';
 import {
   CHEM_04_MR_AL2SO43,
   CHEM_06_VALENCE_CROSS,
   PRESET_01_MINUS_BRACKET,
   PRESET_02_MINUS_START,
-} from './src/engine/presets';
+} from './src/catalog';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

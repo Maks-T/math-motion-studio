@@ -1,0 +1,22 @@
+{
+  "code": "09",
+  "title": "Подобные слагаемые (ответ −x)",
+  "topic": "Отрицательный коэффициент −1",
+  "expression": "x - 2x",
+  "hook": "Икс минус два икс. Короткий пример, в котором легко потерять минус.",
+  "tags": [
+    "алгебра",
+    "подобные",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

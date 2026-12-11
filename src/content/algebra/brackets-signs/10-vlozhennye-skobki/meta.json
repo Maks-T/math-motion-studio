@@ -1,0 +1,22 @@
+{
+  "code": "10",
+  "title": "Вложенные скобки",
+  "topic": "Двойная смена знака",
+  "expression": "4x - (2x - (x - 3))",
+  "hook": "Здесь одни скобки спрятались внутри других. И перед каждой парой стоит минус. Будем раскрывать их по очереди.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

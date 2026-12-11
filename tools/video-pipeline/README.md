@@ -1,5 +1,9 @@
 # video-pipeline
 
+> **Примечание (устарело):** конвейер перенесён в единый CLI `npm run msm -- ...` (`tools/msm/`).
+> Для новых роликов используйте `npm run msm -- pack <id>` и `npm run msm -- ingest <id> <audio.wav> --write --render` (подробнее — в `docs/ARCHITECTURE.md`).
+> Скрипты в этой папке сохранены для исторической справки; `render.mts` использует общий модуль `tools/msm/render.ts`.
+
 Scenario definitions and tools for the math videos (1080x1920, 30 fps).
 
 * `scenarios.py` – texts (paragraph -> sentences) and steps for scripts 01, 06-13. A step covers sentences `s0..s1` (1-based).

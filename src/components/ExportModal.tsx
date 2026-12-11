@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { X, Film, FileJson, Terminal, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
-import { CompiledTimeline } from '../engine/dsl';
+import { CompiledTimeline } from '../core/dsl';
 import {
   exportTimelineVideo,
   generateKaggleShortsPython,
   triggerFileDownload,
-} from '../engine/exporter';
-import { buildTimestampsJson } from '../engine/alignment';
+} from '../core/exporter';
+import { buildTimestampsJson } from '../core/alignment';
 
 interface ExportModalProps {
   isOpen: boolean;

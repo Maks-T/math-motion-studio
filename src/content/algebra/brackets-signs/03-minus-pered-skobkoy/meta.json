@@ -1,0 +1,23 @@
+{
+  "code": "03",
+  "title": "Минус перед скобкой",
+  "topic": "Раскрытие скобок",
+  "expression": "5 - (3x - 2)",
+  "hook": "В этом примере легко потерять один плюс.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "знаки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "rendered",
+  "audio": null,
+  "video": "lessons/algebra/brackets-signs/03-minus-pered-skobkoy/03-minus-pered-skobkoy.video.mp4",
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "code": "01",
+  "title": "Минус перед скобкой (базовый)",
+  "topic": "Буквенные выражения",
+  "expression": "a - (b - c)",
+  "hook": "Вот откуда берётся плюс, когда мы раскрываем скобки с минусом.",
+  "tags": [
+    "алгебра",
+    "скобки",
+    "знаки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

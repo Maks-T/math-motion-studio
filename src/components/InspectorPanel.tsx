@@ -11,7 +11,7 @@ import {
   TokenColor,
   TransitionStyle,
   ValidationIssue,
-} from '../engine/dsl';
+} from '../core/dsl';
 
 interface InspectorPanelProps {
   step: ScenarioStep | null;
@@ -95,8 +95,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       ...cards,
       {
         id: `c_${Date.now().toString(36)}`,
-        text: theme.id === 'chemistry' ? 'H₂O' : '+ 1',
-        color: theme.id === 'chemistry' ? 'purple' : 'orange',
+        text: theme.id === 'neon-mint' ? 'H₂O' : '+ 1',
+        color: theme.id === 'neon-mint' ? 'purple' : 'orange',
       },
     ];
     onUpdateStep(step.id, { cards: next });
@@ -149,7 +149,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <div className="grid grid-cols-3 gap-1 p-0.5 bg-[#0B0C10] border border-[#242938] rounded-md">
               {(['chemistry', 'algebra', 'physics'] as SubjectId[]).map((sid) => {
                 const subTheme = SUBJECT_THEMES[sid];
-                const isSelected = theme.id === sid;
+                const isSelected = theme.id === subTheme.id;
                 return (
                   <button
                     key={sid}
@@ -181,7 +181,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               type="text"
               value={baseExpression}
               onChange={(e) => onChangeBaseExpression(e.target.value)}
-              placeholder={theme.id === 'chemistry' ? 'Mr(Al₂(SO₄)₃) или P[V] O[II]' : '5 - (3x - 2)'}
+              placeholder={theme.id === 'neon-mint' ? 'Mr(Al₂(SO₄)₃) или P[V] O[II]' : '5 - (3x - 2)'}
               className="w-full h-9 px-3 text-sm font-mono bg-[#0B0C10] text-[#F5F7FA] border border-[#242938] rounded-md focus:outline-none focus:border-[var(--studio-accent)]"
             />
           </div>

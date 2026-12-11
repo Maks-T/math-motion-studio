@@ -1,20 +1,56 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Math Motion Studio
 
-# Run and deploy your AI Studio app
+Студия для создания вертикальных обучающих видеороликов `1080×1920` (30 кадров/с) по алгебре, химии и физике для TikTok и Shorts.
 
-This contains everything you need to run your app locally.
+## Быстрый старт
 
-View your app in AI Studio: https://ai.studio/apps/94f19ec5-8347-4ef6-8ff3-0db1be4aaedc
+```bash
+npm install
+npm run dev
+```
 
-## Run Locally
+Приложение откроется на `http://localhost:3000`.
 
-**Prerequisites:**  Node.js
+## Как выпустить новый ролик
 
+1. **Создать заготовку урока** (с автоматическим обновлением каталога):
+   ```bash
+   npm run msm -- new chemistry/valence/07-oxides --title "Формулы оксидов" --expr "Fe₂O₃"
+   ```
+2. **Описать сценарий и шаги** в `src/content/<subject>/<module>/<slug>/lesson.ts` и проверить:
+   ```bash
+   npm run msm -- check 07-oxides
+   ```
+3. **Собрать пакет для производства** (текст для озвучки, промпт обложки, описание с хештегами и ZIP):
+   ```bash
+   npm run msm -- pack 07-oxides
+   ```
+4. **Подогнать тайминги под записанную озвучку** (сначала предпросмотр, затем запись и контрольные кадры):
+   ```bash
+   npm run msm -- ingest 07-oxides voice.wav
+   npm run msm -- ingest 07-oxides voice.wav --set 3=8.5 --write
+   ```
+5. **Отрендерить итоговый MP4** прямо в каноничную папку урока:
+   ```bash
+   npm run msm -- ingest 07-oxides voice.wav --write --render
+   ```
+6. **Прикрепить обложку и отметить публикацию**:
+   ```bash
+   npm run msm -- attach 07-oxides --poster cover.png
+   npm run msm -- status 07-oxides published --tiktok https://www.tiktok.com/@...
+   ```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Проверки и сборка
+
+```bash
+npm run lint                       # проверка типов TypeScript (tsc --noEmit)
+npm test                           # юнит-тесты, каталог, CLI и golden-снимки таймлайнов
+npm run golden:stills -- baseline  # создать эталонные кадры (out/stills-baseline/)
+npm run golden:stills -- compare   # побайтовое сравнение кадров с эталоном (57/57)
+npm run msm -- doctor              # аудит meta.json и медиафайлов в public/lessons/
+npm run build                      # продакшн-сборка UI (Vite)
+```
+
+## Архитектура
+
+Подробное описание слоёв проекта, тем, плагинов предметов и полного справочника команд `msm` приведено в [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

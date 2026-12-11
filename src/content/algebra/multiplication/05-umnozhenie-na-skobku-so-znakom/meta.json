@@ -1,0 +1,23 @@
+{
+  "code": "05",
+  "title": "Умножение на скобку со знаком",
+  "topic": "Распределительный закон",
+  "expression": "-6(2t - 3) + 5(t + 7)",
+  "hook": "Здесь легко получить минус восемнадцать. Следи за тройкой, и увидишь, почему на самом деле получится плюс.",
+  "tags": [
+    "алгебра",
+    "умножение",
+    "скобки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "rendered",
+  "audio": "lessons/algebra/multiplication/05-umnozhenie-na-skobku-so-znakom/05-umnozhenie-na-skobku-so-znakom.voice.wav",
+  "video": "lessons/algebra/multiplication/05-umnozhenie-na-skobku-so-znakom/05-umnozhenie-na-skobku-so-znakom.video.mp4",
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, AlertTriangle, RotateCcw } from 'lucide-react';
-import { CompiledTimeline, ScenarioManifest } from '../engine/dsl';
-import { validateManifest } from '../engine/compiler';
+import { CompiledTimeline, ScenarioManifest } from '../core/dsl';
+import { validateManifest } from '../core/compiler';
 
 interface DslInspectorViewProps {
   timeline: CompiledTimeline;

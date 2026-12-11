@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Wand2, Sparkles, Plus, Download, AudioLines } from 'lucide-react';
-import { ScenarioManifest, ScenarioStep, SubjectId, SubjectTheme } from '../engine/dsl';
-import { ScriptLibraryItem } from '../engine/presets';
+import { ScenarioManifest, ScenarioStep, SubjectId, SubjectTheme } from '../core/dsl';
+import { ScriptLibraryItem } from '../catalog';
 
 interface TimelinePanelProps {
   manifest: ScenarioManifest;
@@ -60,13 +60,15 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingBoundary, setDraggingBoundary] = useState<number | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>(() =>
-    theme.id === 'algebra' ? 'algebra' : 'chemistry'
+    theme.id === 'neon-lime' ? 'algebra' : 'chemistry'
   );
 
   // Sync subject filter when user opens a preset from Library
   useEffect(() => {
-    if (subjectFilter !== 'all' && theme.id !== subjectFilter && (theme.id === 'chemistry' || theme.id === 'algebra')) {
-      setSubjectFilter(theme.id);
+    const activeSubject: SubjectId | null =
+      theme.id === 'neon-mint' ? 'chemistry' : theme.id === 'neon-lime' ? 'algebra' : null;
+    if (subjectFilter !== 'all' && activeSubject && activeSubject !== subjectFilter) {
+      setSubjectFilter(activeSubject);
     }
   }, [theme.id, subjectFilter]);
 
@@ -118,7 +120,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     if (selectedStep && duration > 0) {
       const sx = (selectedStep.startTime / duration) * w;
       const ex = (selectedStep.endTime / duration) * w;
-      ctx.fillStyle = theme.id === 'chemistry'
+      ctx.fillStyle = theme.id === 'neon-mint'
         ? 'rgba(46, 230, 184, 0.10)'
         : 'rgba(212, 243, 42, 0.08)';
       ctx.fillRect(sx, 0, Math.max(2, ex - sx), h);

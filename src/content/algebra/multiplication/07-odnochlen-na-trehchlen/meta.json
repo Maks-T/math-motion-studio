@@ -1,0 +1,23 @@
+{
+  "code": "07",
+  "title": "Одночлен на трёхчлен",
+  "topic": "Три стрелки раскрытия",
+  "expression": "3ab·(a + 2b + c)",
+  "hook": "В скобках три слагаемых. Значит, от множителя перед скобкой пойдут три стрелки. Проследим за каждой.",
+  "tags": [
+    "алгебра",
+    "одночлены",
+    "скобки",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

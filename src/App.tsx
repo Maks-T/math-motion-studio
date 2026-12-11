@@ -2,17 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download } from 'lucide-react';
 import {
   getSubjectTheme,
+  resolveManifestSubject,
   ScenarioManifest,
   ScenarioStep,
   SUBJECT_THEMES,
   SubjectId,
-} from './engine/dsl';
-import { compileManifest } from './engine/compiler';
+} from './core/dsl';
+import { compileManifest } from './core/compiler';
 import {
   CHEM_04_MR_AL2SO43,
   SCRIPT_LIBRARY,
   ScriptLibraryItem,
-} from './engine/presets';
+} from './catalog';
 import {
   SpeechSegment,
   alignStepsToAudio,
@@ -20,8 +21,8 @@ import {
   computeWaveformPeaks,
   detectSpeechSegments,
   generateGuideWaveformPeaks,
-} from './engine/alignment';
-import { triggerFileDownload } from './engine/exporter';
+} from './core/alignment';
+import { triggerFileDownload } from './core/exporter';
 import { TimelinePanel } from './components/TimelinePanel';
 import { CanvasPreview } from './components/CanvasPreview';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -101,7 +102,7 @@ export default function App() {
     expression: loadInitialManifest().baseExpression,
     script: loadInitialManifest().script,
     title: loadInitialManifest().title,
-    subject: getSubjectTheme(loadInitialManifest()).id,
+    subject: resolveManifestSubject(loadInitialManifest()),
   }));
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
