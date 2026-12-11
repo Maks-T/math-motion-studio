@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import './src/subjects/register';
 import express from 'express';
+import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -202,6 +203,7 @@ const DIRECTOR_RESPONSE_SCHEMA = {
 
 async function createApp() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.use(express.json({ limit: '35mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -414,14 +416,20 @@ ${JSON.stringify(steps)}`,
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: { server: httpServer },
+        allowedHosts: true,
+        hmr: disableHmr ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`MathMotion Studio running on http://localhost:${PORT}`);
   });
 }
