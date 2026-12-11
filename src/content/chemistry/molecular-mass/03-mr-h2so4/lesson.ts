@@ -30,8 +30,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
   steps: [
     {
       id: 'c3_1',
-      startTime: 0.0,
-      endTime: 3.0,
+      startTime: 0.00,
+      endTime: 6.15,
       triggerWord: 'за 15 секунд',
       headlineWhite: 'КАК ПОСЧИТАТЬ',
       headlineAccent: 'МАССУ Mr',
@@ -43,8 +43,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_2',
-      startTime: 3.0,
-      endTime: 6.4,
+      startTime: 6.15,
+      endTime: 19.50,
       triggerWord: 'главная ошибка',
       headlineWhite: 'ЧАСТАЯ',
       headlineAccent: 'ОШИБКА',
@@ -58,8 +58,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_3',
-      startTime: 6.4,
-      endTime: 10.2,
+      startTime: 19.50,
+      endTime: 23.40,
       triggerWord: 'водорода два атома',
       headlineWhite: 'УЧИТЫВАЕМ',
       headlineAccent: 'ИНДЕКСЫ',
@@ -76,8 +76,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_4',
-      startTime: 10.2,
-      endTime: 13.8,
+      startTime: 23.40,
+      endTime: 29.15,
       triggerWord: 'серы один атом',
       headlineWhite: 'ДОБАВЛЯЕМ',
       headlineAccent: 'СЕРУ И O₄',
@@ -97,8 +97,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_5',
-      startTime: 13.8,
-      endTime: 17.4,
+      startTime: 29.15,
+      endTime: 34.20,
       triggerWord: 'это 64',
       headlineWhite: 'УМНОЖАЕМ',
       headlineAccent: 'КИСЛОРОД',
@@ -116,8 +116,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_6',
-      startTime: 17.4,
-      endTime: 21.5,
+      startTime: 34.20,
+      endTime: 40.65,
       triggerWord: 'получаем ровно 98',
       headlineWhite: 'СКЛАДЫВАЕМ',
       headlineAccent: 'ВСЁ ВМЕСТЕ',
@@ -132,8 +132,8 @@ export const CHEM_03_MR_H2SO4: ScenarioManifest = {
     },
     {
       id: 'c3_7',
-      startTime: 21.5,
-      endTime: 25.0,
+      startTime: 40.65,
+      endTime: 47.64,
       triggerWord: 'запомни формулу',
       headlineWhite: 'ИТОГОВЫЙ',
       headlineAccent: 'ОТВЕТ',
@@ -156,7 +156,7 @@ export const lesson: LessonDefinition = {
   order: 2,
   code: meta.code,
   fileName: '09_(56-58)_§8_mr-h2so4.txt',
-  durationSec: 25,
+  durationSec: 47.64,
   meta,
   manifest: {
     ...CHEM_03_MR_H2SO4,

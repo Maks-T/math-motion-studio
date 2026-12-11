@@ -10,9 +10,9 @@
     "8класс"
   ],
   "themeId": "neon-mint",
-  "status": "draft",
-  "audio": null,
-  "video": null,
+  "status": "rendered",
+  "audio": "lessons/chemistry/molecular-mass/03-mr-h2so4/03-mr-h2so4.voice.wav",
+  "video": "lessons/chemistry/molecular-mass/03-mr-h2so4/03-mr-h2so4.video.mp4",
   "poster": null,
   "publish": {
     "tiktokUrl": null,
