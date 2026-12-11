@@ -32,10 +32,10 @@
     "chem-03-mr-h2so4": {
       "code": "Х-02",
       "subject": "chemistry",
-      "duration": 25,
+      "duration": 47.64,
       "stepCount": 7,
-      "timelineSha256": "1f2a236b4ba9890c37c59c017bdd7d6197e92524732dc581bbd593e92b25236f",
-      "framesSha256": "0e03869a76c9fb37dbef0da90b7db7d3d811cc562132737a26e93d0bddb0c2c2"
+      "timelineSha256": "158b258eefcdcca9a3554aa8ce7cc23af879b69ef85161186d8ef1296ff45d5c",
+      "framesSha256": "d51e82771522048306e276711a998d7384e4eb16087693107488e0103a565e9d"
     },
     "chem-05-valence-find": {
       "code": "Х-03",
@@ -128,10 +128,10 @@
     "08-podobnye-slagaemye-koeff-1": {
       "code": "08",
       "subject": "algebra",
-      "duration": 47.13,
+      "duration": 36.89,
       "stepCount": 8,
-      "timelineSha256": "d2f6ae296ff344876006eb9ffffd69ec63aaa705c48daf875150590437b6bdb1",
-      "framesSha256": "d2ec57b578d7593c08aa2e63caa0e5eea1fd2712f996e0e586ba8c470c9bd7b9"
+      "timelineSha256": "cfab2f69e9c154bd67196cdb47ea1e88b2a730666b7b181acd778fa9f949a5ec",
+      "framesSha256": "14f7172cc31d302543deee855997e0d4b79a6fe83f026d4873fad07ebe209e82"
     },
     "09-podobnye-slagaemye-otvet-minus-x": {
       "code": "09",
