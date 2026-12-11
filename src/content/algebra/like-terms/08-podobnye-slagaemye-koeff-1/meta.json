@@ -10,9 +10,9 @@
     "7класс"
   ],
   "themeId": "neon-lime",
-  "status": "draft",
-  "audio": null,
-  "video": null,
+  "status": "rendered",
+  "audio": "lessons/algebra/like-terms/08-podobnye-slagaemye-koeff-1/08-podobnye-slagaemye-koeff-1.voice.wav",
+  "video": "lessons/algebra/like-terms/08-podobnye-slagaemye-koeff-1/08-podobnye-slagaemye-koeff-1.video.mp4",
   "poster": null,
   "publish": {
     "tiktokUrl": null,

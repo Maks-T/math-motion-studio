@@ -33,8 +33,8 @@ const rawManifest: ScenarioManifest = {
   steps: [
     {
       id: 'k1',
-      startTime: 0.0,
-      endTime: 6.96,
+      startTime: 0.00,
+      endTime: 5.50,
       triggerWord: 'в начале строки три',
       headlineWhite: 'ОСТАНЕТСЯ',
       headlineAccent: 'ОДИН ИКС',
@@ -47,8 +47,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k2',
-      startTime: 6.96,
-      endTime: 10.76,
+      startTime: 5.50,
+      endTime: 10.10,
       triggerWord: 'смотри',
       headlineWhite: 'СМОТРИМ',
       headlineAccent: 'НА ПРИМЕР',
@@ -64,8 +64,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k3',
-      startTime: 10.76,
-      endTime: 20.2,
+      startTime: 10.10,
+      endTime: 16.75,
       triggerWord: 'у всех слагаемых одинаковая',
       headlineWhite: 'ОДИНАКОВАЯ',
       headlineAccent: 'БУКВА X',
@@ -84,8 +84,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k4',
-      startTime: 20.2,
-      endTime: 21.73,
+      startTime: 16.75,
+      endTime: 17.85,
       triggerWord: 'три плюс четыре семь',
       headlineWhite: 'ТРИ',
       headlineAccent: 'ПЛЮС ЧЕТЫРЕ',
@@ -101,8 +101,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k5',
-      startTime: 21.73,
-      endTime: 23.76,
+      startTime: 17.85,
+      endTime: 20.30,
       triggerWord: 'семь минус шесть один',
       headlineWhite: 'СЕМЬ',
       headlineAccent: 'МИНУС ШЕСТЬ',
@@ -117,8 +117,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k6',
-      startTime: 23.76,
-      endTime: 27.79,
+      startTime: 20.30,
+      endTime: 23.25,
       triggerWord: 'возвращаем букву',
       headlineWhite: 'ВОЗВРАЩАЕМ',
       headlineAccent: 'БУКВУ',
@@ -133,8 +133,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k7',
-      startTime: 27.79,
-      endTime: 38.05,
+      startTime: 23.25,
+      endTime: 30.35,
       triggerWord: 'а теперь маленькая хитрость',
       headlineWhite: 'СКРЫТАЯ',
       headlineAccent: 'ЕДИНИЦА',
@@ -151,8 +151,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'k8',
-      startTime: 38.05,
-      endTime: 47.13,
+      startTime: 30.35,
+      endTime: 36.89,
       triggerWord: 'кстати квадрат здесь не',
       headlineWhite: 'НЕ ПУТАЙ',
       headlineAccent: 'С УМНОЖЕНИЕМ',
@@ -180,7 +180,7 @@ export const lesson: LessonDefinition = {
   order: 8,
   code: meta.code,
   fileName: '08-podobnye-slagaemye-koeff-1.txt',
-  durationSec: 47.1,
+  durationSec: 36.89,
   meta,
   manifest: PRESET_08_LIKE_TERMS,
 };
