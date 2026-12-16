@@ -136,10 +136,10 @@
     "09-podobnye-slagaemye-otvet-minus-x": {
       "code": "09",
       "subject": "algebra",
-      "duration": 37.61,
+      "duration": 33.6,
       "stepCount": 8,
-      "timelineSha256": "4f353cdaf958ddff55e544a0fbab314fdb48e7154975b5ec4362d48b5cc94c0e",
-      "framesSha256": "aef0c67d8e01dff416318a1250b9618186d4b0138020e096c70489116ae6616f"
+      "timelineSha256": "6456812764873d3f41d3682ff998fa599dec3bd54123207fd14b650793f5cc99",
+      "framesSha256": "7e86c9ce7cc4108d27c58b13e8fbdeabefdf6d73458568460294b8aaa823d3ac"
     },
     "10-vlozhennye-skobki": {
       "code": "10",
