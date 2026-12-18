@@ -7,8 +7,13 @@ import {
   compileManifest,
   evaluateTimelineAt,
   computeCardSlots,
+  findTokenSpan,
 } from './compiler';
-import { PRESET_01_MINUS_BRACKET, PRESET_02_MINUS_START } from '../catalog';
+import {
+  PRESET_01_MINUS_BRACKET,
+  PRESET_02_MINUS_START,
+  SCRIPT_LIBRARY,
+} from '../catalog';
 
 test('tokenizeExpression assigns stylebook colors for 5 - (3x - 2)', () => {
   const tokens = tokenizeExpression('5 - (3x - 2)');
@@ -124,4 +129,37 @@ test('computeCardSlots centers cards symmetrically within 1080px canvas', () => 
   const leftMargin = slots[0].x;
   const rightMargin = 1080 - (slots[1].x + slots[1].width);
   assert.ok(Math.abs(leftMargin - rightMargin) < 1, 'Slots must be horizontally centered');
+});
+
+test('findTokenSpan matches multi-token spans and occurrences cleanly', () => {
+  const tokens = tokenizeExpression('(x - b + 1)² + 2(b - x - 1)(x + b + 1) + (x + b + 1)²');
+  const leftSq = findTokenSpan(tokens, '(x - b + 1)²');
+  assert.ok(leftSq && leftSq.start === 0);
+  const midSecond = findTokenSpan(tokens, '(x + b + 1)', 0);
+  const rightBracket = findTokenSpan(tokens, '(x + b + 1)', 1);
+  assert.ok(midSecond && rightBracket && rightBracket.start > midSecond.end);
+});
+
+test('Lesson 14 compiles every declared highlight and focusArrow without silent drops', () => {
+  const item14 = SCRIPT_LIBRARY.find((i) => i.manifest.id === '14-kvadrat-raznosti-lovushka');
+  assert.ok(item14, 'Lesson 14 should exist in catalog');
+  const timeline = compileManifest(item14.manifest);
+  assert.equal(timeline.isValid, true);
+
+  for (const cs of timeline.compiledSteps) {
+    const expectedH = cs.step.highlights?.length ?? 0;
+    const actualH = cs.highlights?.length ?? 0;
+    assert.equal(
+      actualH,
+      expectedH,
+      `Step ${cs.step.id}: expected ${expectedH} highlights, compiled ${actualH}`
+    );
+    const expectedA = cs.step.focusArrows?.length ?? 0;
+    const actualA = cs.focusArrows?.length ?? 0;
+    assert.equal(
+      actualA,
+      expectedA,
+      `Step ${cs.step.id}: expected ${expectedA} focusArrows, compiled ${actualA}`
+    );
+  }
 });

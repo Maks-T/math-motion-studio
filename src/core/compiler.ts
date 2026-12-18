@@ -8,6 +8,8 @@ import {
   L1ArcTransfer,
   L1CardKeyframe,
   L1CrossArrow,
+  L1FocusArrow,
+  L1Highlight,
   L1Underline,
   resolveManifestSubject,
   ScenarioManifest,
@@ -158,6 +160,50 @@ export function findBaseTokenIndex(
   if (byValue !== -1) return byValue;
 
   return -1;
+}
+
+/**
+ * Find a contiguous span of BaseTokens matching a normalized expression substring
+ * (e.g. '(x - b + 1)²', '(b - x - 1)', '- b', '+ 1', '2AB').
+ */
+export function findTokenSpan(
+  tokens: BaseToken[],
+  match: string,
+  occurrence: number = 0
+): { start: number; end: number } | null {
+  if (!match || tokens.length === 0) return null;
+  const norm = (s: string) =>
+    subscriptToAscii(s)
+      .toLowerCase()
+      .replace(/−/g, '-')
+      .replace(/×/g, '·')
+      .replace(/\*/g, '·')
+      .replace(/\s+/g, '');
+
+  const target = norm(match);
+  if (!target) return null;
+
+  const normTokens = tokens.map((t) => norm(t.text));
+  let seen = 0;
+
+  for (let start = 0; start < normTokens.length; start++) {
+    let acc = '';
+    for (let end = start; end < normTokens.length; end++) {
+      acc += normTokens[end];
+      if (acc === target) {
+        if (seen === occurrence) {
+          return { start, end };
+        }
+        seen++;
+        break;
+      }
+      if (!target.startsWith(acc)) {
+        break;
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -548,12 +594,94 @@ export function compileManifest(manifest: ScenarioManifest): CompiledTimeline {
           }
         : undefined;
 
+    // Compile opt-in timed highlighter cues ("текстовыделитель")
+    const highlights: L1Highlight[] = [];
+    if (step.highlights && step.highlights.length > 0) {
+      for (const cue of step.highlights) {
+        const atStart = cue.atStart ?? 0;
+        const atEnd = cue.atEnd ?? 1;
+        const labelPosition = cue.labelPosition ?? 'top';
+        if (cue.match.startsWith('card:')) {
+          const cardId = cue.match.slice(5);
+          const cardIndex = activeCards.findIndex((c) => c.id === cardId);
+          if (cardIndex !== -1) {
+            highlights.push({
+              targetType: 'card',
+              cardIndex,
+              color: cue.color,
+              atStart,
+              atEnd,
+              label: cue.label,
+              labelPosition,
+            });
+          }
+        } else {
+          const span = findTokenSpan(baseTokens, cue.match, cue.occurrence ?? 0);
+          if (span) {
+            highlights.push({
+              targetType: 'tokens',
+              startTokenIndex: span.start,
+              endTokenIndex: span.end,
+              color: cue.color,
+              atStart,
+              atEnd,
+              label: cue.label,
+              labelPosition,
+            });
+          }
+        }
+      }
+    }
+
+    // Compile opt-in timed focus/comparison arrows
+    const focusArrows: L1FocusArrow[] = [];
+    if (step.focusArrows && step.focusArrows.length > 0) {
+      const resolveEndpoint = (
+        spec: string,
+        occurrence: number = 0
+      ):
+        | { type: 'card'; cardIndex: number }
+        | { type: 'tokens'; start: number; end: number }
+        | null => {
+        if (spec.startsWith('card:')) {
+          const cardId = spec.slice(5);
+          const cardIndex = activeCards.findIndex((c) => c.id === cardId);
+          return cardIndex !== -1 ? { type: 'card', cardIndex } : null;
+        }
+        const span = findTokenSpan(baseTokens, spec, occurrence);
+        return span ? { type: 'tokens', start: span.start, end: span.end } : null;
+      };
+
+      for (const cue of step.focusArrows) {
+        const fromEp = resolveEndpoint(cue.from, cue.fromOccurrence ?? 0);
+        const toEp = resolveEndpoint(cue.to, cue.toOccurrence ?? 0);
+        if (!fromEp || !toEp) continue;
+        focusArrows.push({
+          fromType: fromEp.type,
+          fromStartToken: fromEp.type === 'tokens' ? fromEp.start : undefined,
+          fromEndToken: fromEp.type === 'tokens' ? fromEp.end : undefined,
+          fromCardIndex: fromEp.type === 'card' ? fromEp.cardIndex : undefined,
+          toType: toEp.type,
+          toStartToken: toEp.type === 'tokens' ? toEp.start : undefined,
+          toEndToken: toEp.type === 'tokens' ? toEp.end : undefined,
+          toCardIndex: toEp.type === 'card' ? toEp.cardIndex : undefined,
+          color: cue.color,
+          style: cue.style ?? 'over',
+          badge: cue.badge,
+          atStart: cue.atStart ?? 0,
+          atEnd: cue.atEnd ?? 1,
+        });
+      }
+    }
+
     compiledSteps.push({
       step,
       baseTokens,
       underlines,
       arcs,
       crossArrows,
+      ...(highlights.length > 0 ? { highlights } : {}),
+      ...(focusArrows.length > 0 ? { focusArrows } : {}),
       cards: cardKeyframes,
       wrongBranch,
       subEquation: step.subEquation ? normalizeMathText(step.subEquation) : undefined,

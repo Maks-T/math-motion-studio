@@ -1,6 +1,26 @@
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
-import { CompiledTimeline, ScenarioManifest } from './dsl';
-import { renderFrame } from './renderer';
+import { CompiledTimeline, getPosterIntroDuration, ScenarioManifest } from './dsl';
+import { PosterRenderOptions, renderFrame } from './renderer';
+
+async function loadBrowserPoster(
+  manifest: ScenarioManifest
+): Promise<PosterRenderOptions | null> {
+  const durationSec = getPosterIntroDuration(manifest);
+  if (!manifest.posterUrl || durationSec <= 0) return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () =>
+      resolve({
+        image: img,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        durationSec,
+      });
+    img.onerror = () => resolve(null);
+    img.src = manifest.posterUrl!;
+  });
+}
 
 export interface ExportOptions {
   width: number;
@@ -33,6 +53,9 @@ export async function exportTimelineVideo(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Не удалось инициализировать 2D Canvas для экспорта.');
 
+  const poster = await loadBrowserPoster(timeline.manifest);
+  const totalDuration = timeline.duration + (poster?.durationSec ?? 0);
+
   // Check WebCodecs H.264 support
   const supportsWebCodecs =
     typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
@@ -55,6 +78,8 @@ export async function exportTimelineVideo(
           fps,
           codec,
           safeId,
+          totalDuration,
+          poster,
           onProgress,
         });
       }
@@ -68,6 +93,8 @@ export async function exportTimelineVideo(
     height,
     fps,
     safeId,
+    totalDuration,
+    poster,
     onProgress,
   });
 }
@@ -82,6 +109,8 @@ async function encodeWithWebCodecsMp4(
     fps: number;
     codec: string;
     safeId: string;
+    totalDuration: number;
+    poster: PosterRenderOptions | null;
     onProgress?: (progress: number, label: string) => void;
   }
 ): Promise<ExportResult> {
@@ -114,13 +143,13 @@ async function encodeWithWebCodecsMp4(
     framerate: cfg.fps,
   });
 
-  const totalFrames = Math.max(1, Math.ceil(timeline.duration * cfg.fps));
+  const totalFrames = Math.max(1, Math.ceil(cfg.totalDuration * cfg.fps));
   const frameDurationUs = Math.round(1_000_000 / cfg.fps);
 
   for (let i = 0; i < totalFrames; i++) {
     if (encodeError) throw encodeError;
     const tSec = i / cfg.fps;
-    renderFrame(ctx, timeline, tSec, cfg.width, cfg.height);
+    renderFrame(ctx, timeline, tSec, cfg.width, cfg.height, cfg.poster);
 
     const frame = new VideoFrame(canvas, {
       timestamp: i * frameDurationUs,
@@ -162,6 +191,8 @@ async function encodeWithMediaRecorder(
     height: number;
     fps: number;
     safeId: string;
+    totalDuration: number;
+    poster: PosterRenderOptions | null;
     onProgress?: (progress: number, label: string) => void;
   }
 ): Promise<ExportResult> {
@@ -185,12 +216,12 @@ async function encodeWithMediaRecorder(
   });
 
   recorder.start();
-  const totalFrames = Math.max(1, Math.ceil(timeline.duration * Math.min(30, cfg.fps)));
+  const totalFrames = Math.max(1, Math.ceil(cfg.totalDuration * Math.min(30, cfg.fps)));
   const stepMs = 1000 / Math.min(30, cfg.fps);
 
   for (let i = 0; i < totalFrames; i++) {
-    const tSec = (i / totalFrames) * timeline.duration;
-    renderFrame(ctx, timeline, tSec, cfg.width, cfg.height);
+    const tSec = (i / totalFrames) * cfg.totalDuration;
+    renderFrame(ctx, timeline, tSec, cfg.width, cfg.height, cfg.poster);
     if (i % 5 === 0) {
       cfg.onProgress?.(
         Math.min(0.96, i / totalFrames),

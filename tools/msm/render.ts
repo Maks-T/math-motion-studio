@@ -1,9 +1,9 @@
-import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
+import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CompiledTimeline } from '../../src/core/dsl';
-import { renderFrame } from '../../src/core/renderer';
+import { CompiledTimeline, getPosterIntroDuration } from '../../src/core/dsl';
+import { PosterRenderOptions, renderFrame } from '../../src/core/renderer';
 
 export const RENDER_WIDTH = 1080;
 export const RENDER_HEIGHT = 1920;
@@ -90,6 +90,25 @@ export async function renderVideoMp4(
   const canvas = createCanvas(RENDER_WIDTH, RENDER_HEIGHT);
   const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
 
+  const posterDur = getPosterIntroDuration(timeline.manifest);
+  let poster: PosterRenderOptions | null = null;
+  if (posterDur > 0 && timeline.manifest.posterUrl) {
+    const rel = timeline.manifest.posterUrl.replace(/^\/+/, '');
+    const posterFile = path.join(process.cwd(), 'public', rel);
+    if (fs.existsSync(posterFile)) {
+      const img = await loadImage(posterFile);
+      poster = {
+        image: img as unknown as CanvasImageSource,
+        width: img.width,
+        height: img.height,
+        durationSec: posterDur,
+      };
+    }
+  }
+
+  const effectivePosterDur = poster?.durationSec ?? 0;
+  const totalDuration = timeline.duration + effectivePosterDur;
+
   const args = [
     '-y',
     '-f',
@@ -102,7 +121,13 @@ export async function renderVideoMp4(
     String(RENDER_FPS),
     '-i',
     '-',
-    ...(audioPath ? ['-i', audioPath] : []),
+    ...(audioPath
+      ? [
+          ...(effectivePosterDur > 0 ? ['-itsoffset', String(effectivePosterDur)] : []),
+          '-i',
+          audioPath,
+        ]
+      : []),
     '-c:v',
     'libx264',
     '-crf',
@@ -124,9 +149,9 @@ export async function renderVideoMp4(
     });
   });
 
-  const totalFrames = Math.ceil(timeline.duration * RENDER_FPS);
+  const totalFrames = Math.ceil(totalDuration * RENDER_FPS);
   for (let i = 0; i < totalFrames; i++) {
-    renderFrame(ctx, timeline, i / RENDER_FPS, RENDER_WIDTH, RENDER_HEIGHT);
+    renderFrame(ctx, timeline, i / RENDER_FPS, RENDER_WIDTH, RENDER_HEIGHT, poster);
     const buf = canvas.data();
     const chunk = Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength);
     if (!ff.stdin.write(chunk)) {

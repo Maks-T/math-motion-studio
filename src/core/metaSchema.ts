@@ -81,9 +81,15 @@ export function isCanonicalMediaPath(
  * Derive media URLs for ScenarioManifest from LessonMeta.
  * If only video is attached (e.g. reference MP4 with baked audio), audioUrl falls back to video.
  */
-export function resolveManifestMedia(meta: { audio: string | null; video: string | null }): {
+export function resolveManifestMedia(meta: {
+  audio: string | null;
+  video: string | null;
+  poster?: string | null;
+}): {
   audioUrl?: string;
   referenceVideoUrl?: string;
+  posterUrl?: string;
+  posterDurationSec?: number;
 } {
   const audioUrl = meta.audio
     ? `/${meta.audio}`
@@ -91,9 +97,11 @@ export function resolveManifestMedia(meta: { audio: string | null; video: string
     ? `/${meta.video}`
     : undefined;
   const referenceVideoUrl = meta.video ? `/${meta.video}` : undefined;
+  const posterUrl = meta.poster ? `/${meta.poster}` : undefined;
   return {
     ...(audioUrl ? { audioUrl } : {}),
     ...(referenceVideoUrl ? { referenceVideoUrl } : {}),
+    ...(posterUrl ? { posterUrl, posterDurationSec: 1.5 } : {}),
   };
 }
 

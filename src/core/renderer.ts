@@ -5,11 +5,13 @@ import {
   EvaluatedFrameState,
   getSubjectTheme,
   L1ArcTransfer,
+  L1FocusArrow,
+  L1Highlight,
   STYLEBOOK,
   SubjectTheme,
   TokenColor,
 } from './dsl';
-import { evaluateTimelineAt, subscriptToAscii } from './compiler';
+import { easeInOutCubic, easeOutCubic, evaluateTimelineAt, subscriptToAscii } from './compiler';
 
 const FONT_DISPLAY = 'Montserrat, "Plus Jakarta Sans", sans-serif';
 const FONT_BODY = '"Plus Jakarta Sans", Montserrat, sans-serif';
@@ -344,8 +346,8 @@ function drawBaseExpression(
   };
 
   let layout = measureTokens(fontSize);
-  while (layout.total > maxWidth && fontSize > 50) {
-    fontSize -= 4;
+  while (layout.total > maxWidth && fontSize > 34) {
+    fontSize -= 2;
     layout = measureTokens(fontSize);
   }
 
@@ -844,6 +846,384 @@ function drawQuadraticProgressArc(
   ctx.fill();
 }
 
+function getSpanBounds(
+  tokenRects: TokenRect[],
+  startIdx: number,
+  endIdx: number
+): { x: number; y: number; width: number; height: number; centerX: number; baselineY: number } | null {
+  const first = tokenRects[startIdx];
+  const last = tokenRects[endIdx];
+  if (!first || !last) return null;
+  let minX = first.x;
+  let maxX = last.x + last.width;
+  let minY = first.y;
+  let maxY = first.y + first.height;
+  let maxBase = first.baselineY;
+  for (let i = startIdx; i <= endIdx; i++) {
+    const r = tokenRects[i];
+    if (!r) continue;
+    if (r.x < minX) minX = r.x;
+    if (r.x + r.width > maxX) maxX = r.x + r.width;
+    if (r.y < minY) minY = r.y;
+    if (r.y + r.height > maxY) maxY = r.y + r.height;
+    if (r.baselineY > maxBase) maxBase = r.baselineY;
+  }
+  const width = maxX - minX;
+  const height = maxY - minY;
+  return {
+    x: minX,
+    y: minY,
+    width,
+    height,
+    centerX: minX + width / 2,
+    baselineY: maxBase,
+  };
+}
+
+/**
+ * 9b. Timed neon highlighter marker ("текстовыделитель") sweeping across tokens or cards.
+ */
+function drawHighlights(
+  ctx: CanvasRenderingContext2D,
+  frame: EvaluatedFrameState,
+  tokenRects: TokenRect[],
+  theme: SubjectTheme
+) {
+  const highlights = frame.compiledStep.highlights;
+  if (!highlights || highlights.length === 0) return;
+
+  const sp = frame.stepProgress;
+  const stepDur = Math.max(0.2, frame.compiledStep.step.endTime - frame.compiledStep.step.startTime);
+  const sweepWindow = Math.min(0.14, 0.42 / stepDur);
+  const fadeOutWindow = Math.min(0.08, 0.3 / stepDur);
+
+  for (const hl of highlights) {
+    if (sp < hl.atStart) continue;
+    const sweepT = easeOutCubic(Math.min(1, (sp - hl.atStart) / Math.max(0.02, sweepWindow)));
+    const pastEnd = hl.atEnd < 0.99 && sp > hl.atEnd;
+    const fadeOut = pastEnd
+      ? Math.max(0, 1 - (sp - hl.atEnd) / Math.max(0.02, fadeOutWindow))
+      : 1;
+    if (fadeOut <= 0.01) continue;
+
+    const hex = getColorHex(hl.color, theme);
+    const pulse = 0.5 + 0.5 * Math.sin(frame.timeSec * 5.2);
+
+    if (hl.targetType === 'tokens' && hl.startTokenIndex !== undefined && hl.endTokenIndex !== undefined) {
+      const bounds = getSpanBounds(tokenRects, hl.startTokenIndex, hl.endTokenIndex);
+      if (!bounds) continue;
+
+      const padX = 14;
+      const padY = 10;
+      const fullW = bounds.width + padX * 2;
+      const drawW = Math.max(12, fullW * sweepT);
+      const bx = bounds.x - padX;
+      const by = bounds.y - padY;
+      const bh = bounds.height + padY * 2;
+
+      // Glowing marker sweep using 'screen' so bright text remains 100% crisp
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = (0.28 + 0.08 * pulse) * fadeOut;
+      ctx.fillStyle = hex;
+      drawRoundedRect(ctx, bx, by, drawW, bh, 16);
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp marker outline + bright bottom marker stroke
+      ctx.save();
+      ctx.globalAlpha = 0.92 * fadeOut;
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, bx, by, drawW, bh, 16);
+      ctx.stroke();
+
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx + 10, by + bh + 4);
+      ctx.lineTo(bx + Math.max(10, drawW - 10), by + bh + 4);
+      ctx.stroke();
+
+      if (hl.label && sweepT > 0.35) {
+        const labelAlpha = Math.min(1, (sweepT - 0.35) / 0.65) * fadeOut;
+        drawHighlightLabel(
+          ctx,
+          hl.label,
+          bounds.centerX,
+          hl.labelPosition === 'bottom' ? by + bh + 46 : by - 36,
+          hex,
+          theme.colors.cardInk,
+          labelAlpha
+        );
+      }
+      ctx.restore();
+    } else if (hl.targetType === 'card' && hl.cardIndex !== undefined) {
+      const card = frame.cards[hl.cardIndex];
+      if (!card || card.opacity <= 0.1) continue;
+
+      const pad = 10;
+      const cx = card.x + card.width / 2;
+      const cy = card.y + card.height / 2;
+      const w = card.width + pad * 2;
+      const h = card.height + pad * 2;
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, card.opacity) * fadeOut;
+      ctx.translate(cx, cy);
+      const ringScale = card.scale * (1 + 0.025 * pulse * sweepT);
+      ctx.scale(ringScale, ringScale);
+
+      ctx.shadowColor = hex;
+      ctx.shadowBlur = 26 + 10 * pulse;
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 7;
+      drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 30);
+      ctx.stroke();
+      ctx.restore();
+
+      if (hl.label && sweepT > 0.3) {
+        const labelAlpha = Math.min(1, (sweepT - 0.3) / 0.7) * fadeOut;
+        const labelY =
+          hl.labelPosition === 'bottom'
+            ? card.y + card.height + 46
+            : card.y - 38;
+        drawHighlightLabel(
+          ctx,
+          hl.label,
+          cx,
+          labelY,
+          hex,
+          theme.colors.cardInk,
+          labelAlpha
+        );
+      }
+    }
+  }
+}
+
+function drawHighlightLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  cy: number,
+  bgHex: string,
+  inkHex: string,
+  alpha: number
+) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const fontSize = 30;
+  ctx.font = `800 ${fontSize}px ${FONT_BODY}`;
+  const textW = measureRichText(ctx, text, fontSize, 800, FONT_BODY);
+  const pillW = textW + 34;
+  const pillH = 46;
+  const clampedX = Math.max(
+    42 + pillW / 2,
+    Math.min(STYLEBOOK.canvasWidth - 42 - pillW / 2, cx)
+  );
+  const clampedY = Math.max(540, cy);
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = bgHex;
+  drawRoundedRect(ctx, clampedX - pillW / 2, clampedY - pillH / 2, pillW, pillH, 14);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = inkHex;
+  drawRichText(ctx, text, clampedX, clampedY + 1, fontSize, 'center', 800, FONT_BODY);
+  ctx.restore();
+}
+
+/**
+ * 9c. Timed animated focus & comparison arrows connecting spans and/or cards.
+ */
+function drawFocusArrows(
+  ctx: CanvasRenderingContext2D,
+  frame: EvaluatedFrameState,
+  tokenRects: TokenRect[],
+  theme: SubjectTheme
+) {
+  const focusArrows = frame.compiledStep.focusArrows;
+  if (!focusArrows || focusArrows.length === 0) return;
+
+  const sp = frame.stepProgress;
+  const stepDur = Math.max(0.2, frame.compiledStep.step.endTime - frame.compiledStep.step.startTime);
+  const drawWindow = Math.min(0.16, 0.55 / stepDur);
+  const fadeOutWindow = Math.min(0.08, 0.3 / stepDur);
+
+  const resolveRect = (
+    type: 'tokens' | 'card',
+    startToken?: number,
+    endToken?: number,
+    cardIndex?: number
+  ) => {
+    if (type === 'tokens' && startToken !== undefined && endToken !== undefined) {
+      return getSpanBounds(tokenRects, startToken, endToken);
+    }
+    if (type === 'card' && cardIndex !== undefined) {
+      const c = frame.cards[cardIndex];
+      if (!c || c.opacity <= 0.08) return null;
+      return {
+        x: c.x,
+        y: c.y,
+        width: c.width,
+        height: c.height,
+        centerX: c.x + c.width / 2,
+        baselineY: c.y + c.height,
+      };
+    }
+    return null;
+  };
+
+  for (const arrow of focusArrows) {
+    if (sp < arrow.atStart) continue;
+    const progress = easeInOutCubic(
+      Math.min(1, (sp - arrow.atStart) / Math.max(0.025, drawWindow))
+    );
+    if (progress <= 0.02) continue;
+
+    const pastEnd = arrow.atEnd < 0.99 && sp > arrow.atEnd;
+    const fadeOut = pastEnd
+      ? Math.max(0, 1 - (sp - arrow.atEnd) / Math.max(0.02, fadeOutWindow))
+      : 1;
+    if (fadeOut <= 0.01) continue;
+
+    const src = resolveRect(
+      arrow.fromType,
+      arrow.fromStartToken,
+      arrow.fromEndToken,
+      arrow.fromCardIndex
+    );
+    const dst = resolveRect(
+      arrow.toType,
+      arrow.toStartToken,
+      arrow.toEndToken,
+      arrow.toCardIndex
+    );
+    if (!src || !dst) continue;
+
+    let x0 = src.centerX;
+    let y0 = src.y - 16;
+    let x2 = dst.centerX;
+    let y2 = dst.y - 16;
+    let cx = (x0 + x2) / 2;
+    let cy = Math.min(y0, y2) - 110;
+
+    if (arrow.fromType === 'tokens' && arrow.toType === 'tokens') {
+      const spanDist = Math.abs(x2 - x0);
+      const archH = Math.min(165, Math.max(88, spanDist * 0.34));
+      if (arrow.style === 'under') {
+        y0 = src.baselineY + 18;
+        y2 = dst.baselineY + 18;
+        cy = Math.max(y0, y2) + archH * 0.72;
+      } else {
+        y0 = src.y - 18;
+        y2 = dst.y - 18;
+        cy = Math.max(545, Math.min(y0, y2) - archH);
+      }
+    } else if (arrow.fromType === 'tokens' && arrow.toType === 'card') {
+      y0 = src.baselineY + 16;
+      y2 = dst.y - 12;
+      const dx = x2 - x0;
+      cx = x0 + dx * 0.32;
+      cy = y0 + (y2 - y0) * 0.56;
+    } else if (arrow.fromType === 'card' && arrow.toType === 'tokens') {
+      y0 = src.y - 14;
+      y2 = dst.baselineY + 18;
+      cx = (x0 + x2) / 2;
+      cy = (y0 + y2) / 2;
+    } else {
+      // card -> card
+      if (arrow.style === 'under') {
+        y0 = src.baselineY + 16;
+        y2 = dst.baselineY + 16;
+        cy = Math.max(y0, y2) + 86;
+      } else {
+        y0 = src.y - 14;
+        y2 = dst.y - 14;
+        cy = Math.min(y0, y2) - 86;
+      }
+    }
+
+    const hex = getColorHex(arrow.color, theme);
+    ctx.save();
+    ctx.globalAlpha = 0.95 * fadeOut;
+    ctx.shadowColor = hex;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = hex;
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+
+    const steps = 36;
+    const maxStep = Math.max(1, Math.floor(steps * progress));
+    ctx.beginPath();
+    let lastX = x0;
+    let lastY = y0;
+    let prevX = x0;
+    let prevY = y0;
+
+    for (let i = 0; i <= maxStep; i++) {
+      const t = i / steps;
+      const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x2;
+      const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y2;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+      prevX = lastX;
+      prevY = lastY;
+      lastX = x;
+      lastY = y;
+    }
+    ctx.stroke();
+
+    const drawHead = (tipX: number, tipY: number, angle: number) => {
+      const headLen = 22;
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(
+        tipX - headLen * Math.cos(angle - Math.PI / 6),
+        tipY - headLen * Math.sin(angle - Math.PI / 6)
+      );
+      ctx.lineTo(
+        tipX - headLen * Math.cos(angle + Math.PI / 6),
+        tipY - headLen * Math.sin(angle + Math.PI / 6)
+      );
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    // Leading arrowhead
+    drawHead(lastX, lastY, Math.atan2(lastY - prevY, lastX - prevX));
+
+    // Double-headed comparison arrow also gets a start arrowhead
+    if (arrow.style === 'compare' && progress > 0.25) {
+      const startAngle = Math.atan2(y0 - cy, x0 - cx);
+      drawHead(x0, y0, startAngle);
+    }
+
+    // Crisp pill badge at the curve apex once drawn past halfway
+    if (arrow.badge && progress > 0.5) {
+      const badgeAlpha = Math.min(1, (progress - 0.5) / 0.45) * fadeOut;
+      const apexX = 0.25 * x0 + 0.5 * cx + 0.25 * x2;
+      const apexY = 0.25 * y0 + 0.5 * cy + 0.25 * y2;
+      drawHighlightLabel(
+        ctx,
+        arrow.badge,
+        apexX,
+        apexY,
+        hex,
+        theme.colors.cardInk,
+        badgeAlpha
+      );
+    }
+
+    ctx.restore();
+  }
+}
+
 /**
  * 10. Below-cards helper formula (e.g. "(−) × (−) = (+)" or "Ar(Al)=27 · Ar(S)=32 · Ar(O)=16").
  */
@@ -906,24 +1286,98 @@ function drawCaptions(
   ctx.restore();
 }
 
+export interface PosterRenderOptions {
+  image: CanvasImageSource;
+  width: number;
+  height: number;
+  durationSec: number;
+}
+
+function drawPosterCover(
+  ctx: CanvasRenderingContext2D,
+  poster: PosterRenderOptions,
+  width: number,
+  height: number,
+  progress: number,
+  alpha: number,
+  theme: SubjectTheme
+) {
+  if (alpha <= 0.005 || poster.width <= 0 || poster.height <= 0) return;
+
+  const clampedProgress = Math.max(0, Math.min(1, progress));
+  const clampedAlpha = Math.max(0, Math.min(1, alpha));
+  const imgAspect = poster.width / poster.height;
+  const canvasAspect = width / height;
+
+  ctx.save();
+  ctx.globalAlpha = clampedAlpha;
+
+  if (imgAspect <= canvasAspect * 1.04) {
+    // True 9:16 (or taller) poster: full-bleed cover with subtle micro-zoom
+    const baseScale = Math.max(width / poster.width, height / poster.height);
+    const zoom = 1 + 0.025 * easeOutCubic(clampedProgress);
+    const drawW = poster.width * baseScale * zoom;
+    const drawH = poster.height * baseScale * zoom;
+    const drawX = (width - drawW) / 2;
+    const drawY = (height - drawH) / 2;
+    ctx.drawImage(poster.image, drawX, drawY, drawW, drawH);
+  } else {
+    // Wider poster (e.g. 2:3 or 3:4): preserve 100% of left/right text & badges
+    // over the matching dark grid backdrop, bottom-anchored with seamless top feather.
+    drawBackdrop(ctx, width, height, theme);
+
+    const baseScale = width / poster.width;
+    const zoom = 1 + 0.012 * easeOutCubic(clampedProgress);
+    const drawW = poster.width * baseScale * zoom;
+    const drawH = poster.height * baseScale * zoom;
+    const drawX = (width - drawW) / 2;
+    const drawY = height - drawH;
+
+    ctx.drawImage(poster.image, drawX, drawY, drawW, drawH);
+
+    // Softly blend the top seam of the poster into the canvas backdrop
+    if (drawY > 2) {
+      const featherH = Math.min(110, drawH * 0.1);
+      const topGrad = ctx.createLinearGradient(0, Math.max(0, drawY - 10), 0, drawY + featherH);
+      topGrad.addColorStop(0, theme.bgEdge);
+      topGrad.addColorStop(0.28, `${theme.bgEdge}D8`);
+      topGrad.addColorStop(1, `${theme.bgEdge}00`);
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, Math.max(0, drawY - 10), width, featherH + 10);
+    }
+  }
+
+  ctx.restore();
+}
+
 /**
  * Main deterministic 9:16 frame renderer.
  * Draws onto a 1080×1920 logical coordinate space (automatically scaled to ctx canvas size).
+ * When `poster` is supplied with `durationSec > 0`, `timeSec` is treated as full video time:
+ * `[0 .. poster.durationSec)` shows the full-bleed poster with a smooth crossfade into Step 1,
+ * and `[poster.durationSec ..]` renders the lesson at `timeSec - poster.durationSec`.
  */
 export function renderFrame(
   ctx: CanvasRenderingContext2D,
   timeline: CompiledTimeline,
   timeSec: number,
   targetWidth?: number,
-  targetHeight?: number
+  targetHeight?: number,
+  poster?: PosterRenderOptions | null
 ): EvaluatedFrameState {
   const W = STYLEBOOK.canvasWidth;
   const H = STYLEBOOK.canvasHeight;
   const canvasW = targetWidth ?? ctx.canvas.width;
   const canvasH = targetHeight ?? ctx.canvas.height;
 
+  const posterDur = poster && poster.durationSec > 0 ? poster.durationSec : 0;
+  const fadeWindow = Math.min(0.28, posterDur * 0.35);
+  const inPurePoster = posterDur > 0 && timeSec < posterDur - fadeWindow;
+  const inPosterFade = posterDur > 0 && timeSec < posterDur && !inPurePoster;
+  const lessonTime = posterDur > 0 ? Math.max(0, timeSec - posterDur) : timeSec;
+
   const theme = getSubjectTheme(timeline.manifest);
-  const frame = evaluateTimelineAt(timeline, timeSec);
+  const frame = evaluateTimelineAt(timeline, lessonTime);
   const { step } = frame.compiledStep;
   const accentHex =
     step.accentMode === 'coral' ? theme.colors.coral : theme.colors.lime;
@@ -931,52 +1385,64 @@ export function renderFrame(
   ctx.save();
   ctx.scale(canvasW / W, canvasH / H);
 
-  drawBackdrop(ctx, W, H, theme);
-  drawHeaderChrome(
-    ctx,
-    timeline.manifest.category || theme.categoryLabel,
-    accentHex,
-    W,
-    theme
-  );
-  drawHeadline(
-    ctx,
-    step.headlineWhite,
-    step.headlineAccent,
-    accentHex,
-    W,
-    frame.stepProgress,
-    theme
-  );
+  if (!inPurePoster) {
+    drawBackdrop(ctx, W, H, theme);
+    drawHeaderChrome(
+      ctx,
+      timeline.manifest.category || theme.categoryLabel,
+      accentHex,
+      W,
+      theme
+    );
+    drawHeadline(
+      ctx,
+      step.headlineWhite,
+      step.headlineAccent,
+      accentHex,
+      W,
+      frame.stepProgress,
+      theme
+    );
 
-  const hasValence = frame.compiledStep.baseTokens.some((t) => Boolean(t.valence));
-  const hasCross = frame.compiledStep.crossArrows.length > 0;
-  const exprCenterY = hasCross
-    ? 745
-    : frame.cards.length > 0 || frame.compiledStep.wrongBranch
-    ? hasValence
-      ? 815
-      : 805
-    : 875;
+    const hasValence = frame.compiledStep.baseTokens.some((t) => Boolean(t.valence));
+    const hasCross = frame.compiledStep.crossArrows.length > 0;
+    const exprCenterY = hasCross
+      ? 745
+      : frame.cards.length > 0 || frame.compiledStep.wrongBranch
+      ? hasValence
+        ? 815
+        : 805
+      : 875;
 
-  const tokenRects = drawBaseExpression(
-    ctx,
-    frame.compiledStep.baseTokens,
-    W,
-    exprCenterY,
-    theme,
-    hasCross,
-    frame.stepProgress
-  );
+    const tokenRects = drawBaseExpression(
+      ctx,
+      frame.compiledStep.baseTokens,
+      W,
+      exprCenterY,
+      theme,
+      hasCross,
+      frame.stepProgress
+    );
 
-  drawUnderlines(ctx, frame, tokenRects, theme);
-  drawCrossArrows(ctx, frame, tokenRects, theme);
-  drawSubEquation(ctx, frame, W, theme);
-  drawWrongBranch(ctx, frame, W, theme);
-  drawCards(ctx, frame.cards, theme);
-  drawArcs(ctx, frame, tokenRects, theme);
-  drawBelowCardsFormula(ctx, frame, W, theme);
-  drawCaptions(ctx, frame, accentHex, W, theme);
+    drawUnderlines(ctx, frame, tokenRects, theme);
+    drawCrossArrows(ctx, frame, tokenRects, theme);
+    drawSubEquation(ctx, frame, W, theme);
+    drawWrongBranch(ctx, frame, W, theme);
+    drawCards(ctx, frame.cards, theme);
+    drawHighlights(ctx, frame, tokenRects, theme);
+    drawArcs(ctx, frame, tokenRects, theme);
+    drawFocusArrows(ctx, frame, tokenRects, theme);
+    drawBelowCardsFormula(ctx, frame, W, theme);
+    drawCaptions(ctx, frame, accentHex, W, theme);
+  }
+
+  if (poster && posterDur > 0 && timeSec < posterDur) {
+    const progress = Math.max(0, Math.min(1, timeSec / posterDur));
+    const alpha = inPosterFade
+      ? 1 - easeInOutCubic((timeSec - (posterDur - fadeWindow)) / Math.max(0.01, fadeWindow))
+      : 1;
+    drawPosterCover(ctx, poster, W, H, progress, alpha, theme);
+  }
 
   ctx.restore();
   return frame;

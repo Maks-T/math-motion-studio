@@ -76,7 +76,7 @@ function computeGoldenSnapshot(): GoldenTimelinesSnapshot {
   return { order, lessons };
 }
 
-test('golden timelines match snapshot for all 19 lessons', () => {
+test('golden timelines match snapshot for all catalog lessons', () => {
   const actual = computeGoldenSnapshot();
 
   if (process.env.UPDATE_GOLDEN === '1') {
@@ -91,7 +91,7 @@ test('golden timelines match snapshot for all 19 lessons', () => {
 
   const expected = JSON.parse(fs.readFileSync(GOLDEN_PATH, 'utf8')) as GoldenTimelinesSnapshot;
   assert.deepEqual(actual.order, expected.order, 'SCRIPT_LIBRARY lesson order changed');
-  assert.equal(actual.order.length, 19, 'Expected 19 lessons in SCRIPT_LIBRARY');
+  assert.ok(actual.order.length >= 19, 'Expected at least 19 lessons in SCRIPT_LIBRARY');
 
   for (const id of expected.order) {
     assert.deepEqual(

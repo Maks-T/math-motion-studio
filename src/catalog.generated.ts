@@ -12,13 +12,14 @@ import { lesson as lesson_09 } from './content/algebra/multiplication/05-umnozhe
 import { lesson as lesson_10 } from './content/algebra/multiplication/06-odnochlen-na-mnogochlen-minus/lesson';
 import { lesson as lesson_11 } from './content/algebra/multiplication/07-odnochlen-na-trehchlen/lesson';
 import { lesson as lesson_12 } from './content/algebra/multiplication/11-umnozhenie-mnogochlenov/lesson';
-import { lesson as lesson_13 } from './content/algebra/summary/13-tema-celikom/lesson';
-import { lesson as lesson_14 } from './content/chemistry/formula/01-formula-coeff/lesson';
-import { lesson as lesson_15 } from './content/chemistry/formula/02-brackets-atoms/lesson';
-import { lesson as lesson_16 } from './content/chemistry/molecular-mass/03-mr-h2so4/lesson';
-import { lesson as lesson_17 } from './content/chemistry/molecular-mass/04-mr-al2so43/lesson';
-import { lesson as lesson_18 } from './content/chemistry/valence/05-valence-find/lesson';
-import { lesson as lesson_19 } from './content/chemistry/valence/06-valence-cross/lesson';
+import { lesson as lesson_13 } from './content/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/lesson';
+import { lesson as lesson_14 } from './content/algebra/summary/13-tema-celikom/lesson';
+import { lesson as lesson_15 } from './content/chemistry/formula/01-formula-coeff/lesson';
+import { lesson as lesson_16 } from './content/chemistry/formula/02-brackets-atoms/lesson';
+import { lesson as lesson_17 } from './content/chemistry/molecular-mass/03-mr-h2so4/lesson';
+import { lesson as lesson_18 } from './content/chemistry/molecular-mass/04-mr-al2so43/lesson';
+import { lesson as lesson_19 } from './content/chemistry/valence/05-valence-find/lesson';
+import { lesson as lesson_20 } from './content/chemistry/valence/06-valence-cross/lesson';
 
 export const GENERATED_LESSONS: LessonDefinition[] = [
   lesson_01,
@@ -40,4 +41,5 @@ export const GENERATED_LESSONS: LessonDefinition[] = [
   lesson_17,
   lesson_18,
   lesson_19,
+  lesson_20,
 ];

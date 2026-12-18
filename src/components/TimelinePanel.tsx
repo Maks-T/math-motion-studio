@@ -1,7 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload, Wand2, Sparkles, Plus, Download, AudioLines } from 'lucide-react';
+import {
+  Upload,
+  Wand2,
+  Sparkles,
+  Plus,
+  Download,
+  AudioLines,
+  Image as ImageIcon,
+  X,
+} from 'lucide-react';
 import { ScenarioManifest, ScenarioStep, SubjectId, SubjectTheme } from '../core/dsl';
 import { ScriptLibraryItem } from '../catalog';
+
+const POSTER_DURATION_OPTIONS: Array<{ label: string; value: number }> = [
+  { label: 'Выкл', value: 0 },
+  { label: '1с', value: 1 },
+  { label: '1.5с', value: 1.5 },
+  { label: '2с', value: 2 },
+];
 
 interface TimelinePanelProps {
   manifest: ScenarioManifest;
@@ -9,6 +25,9 @@ interface TimelinePanelProps {
   library: ScriptLibraryItem[];
   currentTime: number;
   duration: number;
+  posterUrl?: string;
+  posterDurationSec: number;
+  posterFileName: string | null;
   selectedStepId: string;
   waveformPeaks: number[];
   hasRealAudio: boolean;
@@ -20,6 +39,9 @@ interface TimelinePanelProps {
   onSeek: (timeSec: number) => void;
   onMoveBoundary: (boundaryIndex: number, newTimeSec: number) => void;
   onUploadAudio: (file: File) => void;
+  onUploadPoster: (file: File) => void;
+  onChangePosterDuration: (sec: number) => void;
+  onRemovePoster: () => void;
   onRunVadAlign: () => void;
   onRunAiAlign: () => void;
   onExportTimestamps: () => void;
@@ -39,6 +61,9 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   library,
   currentTime,
   duration,
+  posterUrl,
+  posterDurationSec,
+  posterFileName,
   selectedStepId,
   waveformPeaks,
   hasRealAudio,
@@ -50,6 +75,9 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onSeek,
   onMoveBoundary,
   onUploadAudio,
+  onUploadPoster,
+  onChangePosterDuration,
+  onRemovePoster,
   onRunVadAlign,
   onRunAiAlign,
   onExportTimestamps,
@@ -58,6 +86,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const waveContainerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingBoundary, setDraggingBoundary] = useState<number | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>(() =>
     theme.id === 'neon-lime' ? 'algebra' : 'chemistry'
@@ -92,7 +121,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     }
   };
 
-  // Render interactive audio waveform + step boundaries + playhead
+  // Render interactive audio waveform + poster intro band + step boundaries + playhead
   useEffect(() => {
     const canvas = waveCanvasRef.current;
     if (!canvas) return;
@@ -115,14 +144,30 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     ctx.fillStyle = '#0D0F15';
     ctx.fillRect(0, 0, w, h);
 
-    // Active step highlight region
+    const posterEndX = duration > 0 ? (posterDurationSec / duration) * w : 0;
+    const audioDuration = Math.max(0.01, duration - posterDurationSec);
+
+    // Poster intro highlight band at start of video
+    if (posterDurationSec > 0 && duration > 0) {
+      const visualW = Math.max(4, posterEndX);
+      ctx.fillStyle =
+        theme.id === 'neon-mint'
+          ? 'rgba(46, 230, 184, 0.22)'
+          : 'rgba(212, 243, 42, 0.22)';
+      ctx.fillRect(0, 0, visualW, h);
+      ctx.fillStyle = theme.uiAccent;
+      ctx.fillRect(0, 0, Math.min(2, visualW), h);
+    }
+
+    // Active step highlight region (shifted by posterDurationSec)
     const selectedStep = manifest.steps.find((s) => s.id === selectedStepId);
     if (selectedStep && duration > 0) {
-      const sx = (selectedStep.startTime / duration) * w;
-      const ex = (selectedStep.endTime / duration) * w;
-      ctx.fillStyle = theme.id === 'neon-mint'
-        ? 'rgba(46, 230, 184, 0.10)'
-        : 'rgba(212, 243, 42, 0.08)';
+      const sx = ((posterDurationSec + selectedStep.startTime) / duration) * w;
+      const ex = ((posterDurationSec + selectedStep.endTime) / duration) * w;
+      ctx.fillStyle =
+        theme.id === 'neon-mint'
+          ? 'rgba(46, 230, 184, 0.10)'
+          : 'rgba(212, 243, 42, 0.08)';
       ctx.fillRect(sx, 0, Math.max(2, ex - sx), h);
     }
 
@@ -135,16 +180,17 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
 
     const count = waveformPeaks.length;
     if (count > 0) {
-      const stepX = w / count;
+      const audioW = Math.max(1, w - posterEndX);
+      const stepX = audioW / count;
       const barW = Math.max(1.5, stepX * 0.62);
-      const playProgress = duration > 0 ? currentTime / duration : 0;
 
       for (let i = 0; i < count; i++) {
         const amp = waveformPeaks[i];
         const barH = Math.max(3, amp * (h * 0.78));
-        const x = i * stepX;
+        const x = posterEndX + i * stepX;
         const y = (h - barH) / 2;
-        const isPlayed = i / count <= playProgress;
+        const barTime = posterDurationSec + (i / count) * audioDuration;
+        const isPlayed = barTime <= currentTime;
         ctx.fillStyle = isPlayed
           ? hasRealAudio
             ? theme.uiAccent
@@ -156,7 +202,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
 
     if (duration > 0) {
       for (let i = 0; i < manifest.steps.length - 1; i++) {
-        const bx = (manifest.steps[i].endTime / duration) * w;
+        const bx = ((posterDurationSec + manifest.steps[i].endTime) / duration) * w;
         const isDragging = draggingBoundary === i;
         ctx.strokeStyle = isDragging ? theme.uiAccent : `${theme.uiSecondary}88`;
         ctx.lineWidth = isDragging ? 2 : 1;
@@ -183,6 +229,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     waveformPeaks,
     currentTime,
     duration,
+    posterDurationSec,
     manifest.steps,
     selectedStepId,
     draggingBoundary,
@@ -205,7 +252,8 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     let bestDiff = snapTol;
 
     for (let i = 0; i < manifest.steps.length - 1; i++) {
-      const diff = Math.abs(manifest.steps[i].endTime - t);
+      const boundaryVideoTime = posterDurationSec + manifest.steps[i].endTime;
+      const diff = Math.abs(boundaryVideoTime - t);
       if (diff < bestDiff) {
         bestDiff = diff;
         foundIdx = i;
@@ -223,7 +271,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   const handleWavePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (draggingBoundary === null) return;
     const t = timeFromPointer(e.clientX);
-    onMoveBoundary(draggingBoundary, t);
+    onMoveBoundary(draggingBoundary, t - posterDurationSec);
   };
 
   const handleWavePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -234,6 +282,9 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       }
     }
   };
+
+  const lessonTime = currentTime - posterDurationSec;
+  const isPosterPlayingNow = posterDurationSec > 0 && currentTime < posterDurationSec;
 
   return (
     <aside
@@ -304,7 +355,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       </div>
 
       {/* Audio & Waveform Block */}
-      <div className="px-4 py-3.5 border-b border-[#1E222E] space-y-3">
+      <div className="px-4 py-3 border-b border-[#1E222E] space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <AudioLines className="w-3.5 h-3.5 text-[#8B93A7] shrink-0" />
@@ -341,7 +392,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           onPointerMove={handleWavePointerMove}
           onPointerUp={handleWavePointerUp}
           title="Кликните для перемотки или потяните маркер границы шага"
-          className="relative w-full h-[84px] rounded-md overflow-hidden border border-[#242938] cursor-ew-resize select-none"
+          className="relative w-full h-[76px] rounded-md overflow-hidden border border-[#242938] cursor-ew-resize select-none"
         >
           <canvas
             ref={waveCanvasRef}
@@ -385,8 +436,97 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
         )}
       </div>
 
+      {/* Poster Intro Control Block */}
+      <div className="px-4 py-2.5 border-b border-[#1E222E] space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {posterUrl ? (
+              <img
+                src={posterUrl}
+                alt="Миниатюра постера"
+                className="w-5 h-8 rounded-[3px] object-cover border border-[#2C3346] shrink-0"
+              />
+            ) : (
+              <ImageIcon className="w-3.5 h-3.5 text-[#8B93A7] shrink-0" />
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-[#D6DBE7] truncate">
+                Постер-интро
+              </div>
+              <div className="text-[10px] text-[#7F889E] truncate">
+                {posterUrl
+                  ? posterFileName ?? 'Обложка урока'
+                  : 'Нет обложки'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => posterInputRef.current?.click()}
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#E6E8EE] bg-[#191D28] hover:bg-[#222837] border border-[#2A3040] rounded-md transition-colors whitespace-nowrap"
+            >
+              <Upload className="w-3 h-3" />
+              {posterUrl ? 'Заменить' : 'Загрузить'}
+            </button>
+            {posterUrl && (
+              <button
+                type="button"
+                onClick={onRemovePoster}
+                aria-label="Убрать постер"
+                title="Убрать постер"
+                className="inline-flex items-center justify-center w-6 h-6 text-[#8B93A7] hover:text-white bg-[#191D28] hover:bg-[#222837] border border-[#2A3040] rounded-md transition-colors"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          <input
+            ref={posterInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            aria-label="Загрузить постер для начала ролика"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onUploadPoster(file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
+        {posterUrl && (
+          <div
+            role="group"
+            aria-label="Длительность показа постера"
+            className="grid grid-cols-4 gap-1 p-0.5 bg-[#0B0C10] border border-[#242938] rounded-md"
+          >
+            {POSTER_DURATION_OPTIONS.map((opt) => {
+              const active = Math.abs(posterDurationSec - opt.value) < 0.05;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  data-testid={`poster-dur-${opt.value}`}
+                  onClick={() => onChangePosterDuration(opt.value)}
+                  className={`py-1 text-[11px] font-medium font-mono tabular-nums rounded transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[var(--studio-accent)] text-[#07131A] font-semibold'
+                      : 'text-[#8B93A7] hover:text-[#E6E8EE]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Step Markers List */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1E222E]">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-[#1E222E]">
         <h2 className="text-xs font-semibold text-[#D6DBE7]">Маркеры фраз</h2>
         <button
           type="button"
@@ -399,10 +539,31 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto divide-y divide-[#1A1D27]">
+        {posterUrl && posterDurationSec > 0 && (
+          <button
+            type="button"
+            onClick={() => onSeek(0)}
+            className={`w-full text-left px-4 py-2 transition-colors flex items-center justify-between gap-2 ${
+              isPosterPlayingNow ? 'bg-[#191E2A]' : 'hover:bg-[#151822]'
+            }`}
+          >
+            <span
+              className={`text-xs font-semibold truncate ${
+                isPosterPlayingNow ? 'text-[var(--studio-accent)]' : 'text-[#CFD5E3]'
+              }`}
+            >
+              00. Постер-интро
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-[#7F889E] shrink-0">
+              0.0–{posterDurationSec.toFixed(1)}с
+            </span>
+          </button>
+        )}
+
         {manifest.steps.map((step: ScenarioStep, index: number) => {
-          const isSelected = step.id === selectedStepId;
+          const isSelected = !isPosterPlayingNow && step.id === selectedStepId;
           const isPlayingNow =
-            currentTime >= step.startTime && currentTime < step.endTime;
+            lessonTime >= step.startTime && lessonTime < step.endTime;
           return (
             <button
               key={step.id}

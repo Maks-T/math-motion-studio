@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Film, FileJson, Terminal, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
-import { CompiledTimeline } from '../core/dsl';
+import { CompiledTimeline, getPosterIntroDuration } from '../core/dsl';
 import {
   exportTimelineVideo,
   generateKaggleShortsPython,
@@ -28,6 +28,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const posterDur = getPosterIntroDuration(timeline.manifest);
+  const totalDur = timeline.duration + posterDur;
 
   const handleRenderVideo = async () => {
     setIsExporting(true);
@@ -98,7 +101,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               Экспорт и пакетный рендер
             </h2>
             <p className="text-xs text-[#8B93A7] mt-0.5">
-              {timeline.manifest.title} · {timeline.duration.toFixed(1)} сек · 9:16
+              {timeline.manifest.title} · {totalDur.toFixed(1)} сек
+              {posterDur > 0 ? ` (постер ${posterDur.toFixed(1)}с)` : ''} · 9:16
             </p>
           </div>
           <button

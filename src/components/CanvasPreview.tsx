@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -10,13 +10,16 @@ import {
   Columns2,
 } from 'lucide-react';
 import { CompiledTimeline, SubjectTheme } from '../core/dsl';
-import { renderFrame } from '../core/renderer';
+import { PosterRenderOptions, renderFrame } from '../core/renderer';
 import { formatTimeShort } from './TimelinePanel';
 
 interface CanvasPreviewProps {
   timeline: CompiledTimeline;
   theme: SubjectTheme;
   currentTime: number;
+  totalDuration: number;
+  posterUrl?: string;
+  posterDurationSec: number;
   isPlaying: boolean;
   isMuted: boolean;
   showReferenceCompare: boolean;
@@ -32,6 +35,9 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
   timeline,
   theme,
   currentTime,
+  totalDuration,
+  posterUrl,
+  posterDurationSec,
   isPlaying,
   isMuted,
   showReferenceCompare,
@@ -45,6 +51,48 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const refVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeStepRef = useRef<string>('');
+  const [loadedPoster, setLoadedPoster] = useState<{
+    url: string;
+    img: HTMLImageElement;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!posterUrl) {
+      setLoadedPoster(null);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!cancelled) {
+        setLoadedPoster({ url: posterUrl, img });
+      }
+    };
+    img.onerror = () => {
+      if (!cancelled) {
+        setLoadedPoster(null);
+      }
+    };
+    img.src = posterUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [posterUrl]);
+
+  const posterOptions = useMemo<PosterRenderOptions | null>(() => {
+    if (!posterUrl || posterDurationSec <= 0) return null;
+    if (!loadedPoster || loadedPoster.url !== posterUrl) return null;
+    const w = loadedPoster.img.naturalWidth || loadedPoster.img.width;
+    const h = loadedPoster.img.naturalHeight || loadedPoster.img.height;
+    if (w <= 0 || h <= 0) return null;
+    return {
+      image: loadedPoster.img,
+      width: w,
+      height: h,
+      durationSec: posterDurationSec,
+    };
+  }, [posterUrl, posterDurationSec, loadedPoster]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -52,9 +100,16 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const evaluated = renderFrame(ctx, timeline, currentTime, canvas.width, canvas.height);
+    const evaluated = renderFrame(
+      ctx,
+      timeline,
+      currentTime,
+      canvas.width,
+      canvas.height,
+      posterOptions
+    );
     activeStepRef.current = evaluated.compiledStep.step.id;
-  }, [timeline, currentTime]);
+  }, [timeline, currentTime, posterOptions]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,30 +120,41 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        renderFrame(ctx, timeline, currentTime, canvas.width, canvas.height);
+        renderFrame(
+          ctx,
+          timeline,
+          currentTime,
+          canvas.width,
+          canvas.height,
+          posterOptions
+        );
       });
     }
     return () => {
       cancelled = true;
     };
-  }, [timeline, currentTime]);
+  }, [timeline, currentTime, posterOptions]);
 
   useEffect(() => {
     const vid = refVideoRef.current;
     if (!vid || !showReferenceCompare) return;
-    if (Math.abs(vid.currentTime - currentTime) > 0.12) {
-      vid.currentTime = currentTime;
+    const refTime = Math.max(0, currentTime - posterDurationSec);
+    if (Math.abs(vid.currentTime - refTime) > 0.12) {
+      vid.currentTime = refTime;
     }
-    if (isPlaying && vid.paused) {
+    const shouldPlayRef = isPlaying && currentTime >= posterDurationSec;
+    if (shouldPlayRef && vid.paused) {
       vid.play().catch(() => {});
-    } else if (!isPlaying && !vid.paused) {
+    } else if (!shouldPlayRef && !vid.paused) {
       vid.pause();
     }
-  }, [currentTime, isPlaying, showReferenceCompare]);
+  }, [currentTime, posterDurationSec, isPlaying, showReferenceCompare]);
 
+  const isPosterIntro = posterDurationSec > 0 && currentTime < posterDurationSec;
+  const lessonTime = Math.max(0, currentTime - posterDurationSec);
   const activeStep =
     timeline.compiledSteps.find(
-      (cs) => currentTime >= cs.step.startTime && currentTime < cs.step.endTime
+      (cs) => lessonTime >= cs.step.startTime && lessonTime < cs.step.endTime
     )?.step ?? timeline.compiledSteps[timeline.compiledSteps.length - 1]?.step;
 
   return (
@@ -108,13 +174,22 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
           <span className="truncate font-mono text-[var(--studio-secondary)]">
             {timeline.manifest.baseExpression}
           </span>
-          {activeStep && (
+          {isPosterIntro ? (
             <>
               <span aria-hidden="true">·</span>
-              <span className="truncate text-[#C5CCDC]">
-                {activeStep.headlineWhite} {activeStep.headlineAccent}
+              <span className="truncate font-medium text-[var(--studio-accent)]">
+                ПОСТЕР-ИНТРО
               </span>
             </>
+          ) : (
+            activeStep && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="truncate text-[#C5CCDC]">
+                  {activeStep.headlineWhite} {activeStep.headlineAccent}
+                </span>
+              </>
+            )
           )}
         </div>
 
@@ -143,7 +218,8 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
             height={960}
             data-testid="preview-canvas"
             data-subject={theme.id}
-            data-step-id={activeStep?.id ?? ''}
+            data-step-id={isPosterIntro ? 'poster-intro' : (activeStep?.id ?? '')}
+            data-poster-active={isPosterIntro ? 'true' : 'false'}
             data-time={currentTime.toFixed(2)}
             data-state={isPlaying ? 'playing' : 'paused'}
             className="absolute inset-0 w-full h-full block"
@@ -177,14 +253,14 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
             type="range"
             aria-label="Ползунок времени ролика"
             min={0}
-            max={Math.max(0.1, timeline.duration)}
+            max={Math.max(0.1, totalDuration)}
             step={0.02}
-            value={Math.min(timeline.duration, currentTime)}
+            value={Math.min(totalDuration, currentTime)}
             onChange={(e) => onSeek(Number(e.target.value))}
             className="flex-1 h-1.5 accent-[var(--studio-accent)] bg-[#232838] rounded-lg cursor-pointer"
           />
           <span className="text-xs font-mono tabular-nums text-[#8B93A7] w-14 text-right">
-            {formatTimeShort(timeline.duration)}
+            {formatTimeShort(totalDuration)}
           </span>
         </div>
 
@@ -226,7 +302,7 @@ export const CanvasPreview: React.FC<CanvasPreviewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onSeek(Math.min(timeline.duration, currentTime + 0.5))}
+              onClick={() => onSeek(Math.min(totalDuration, currentTime + 0.5))}
               aria-label="Вперёд на 0.5 секунды"
               className="w-8 h-8 inline-flex items-center justify-center rounded-md text-[#A0A8BC] hover:text-white hover:bg-[#1B1F2B] transition-colors"
             >

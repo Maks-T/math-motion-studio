@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import {
+  CompiledTimeline,
+  DEFAULT_POSTER_DURATION_SEC,
+  getPosterIntroDuration,
   getSubjectTheme,
   resolveManifestSubject,
   ScenarioManifest,
@@ -23,6 +26,7 @@ import {
   generateGuideWaveformPeaks,
 } from './core/alignment';
 import { triggerFileDownload } from './core/exporter';
+import { resolveStoredManifest, serializeStoredManifest } from './core/storage';
 import { TimelinePanel } from './components/TimelinePanel';
 import { CanvasPreview } from './components/CanvasPreview';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -42,15 +46,12 @@ declare global {
   }
 }
 
+const CATALOG_MANIFESTS = SCRIPT_LIBRARY.map((item) => item.manifest);
+
 function loadInitialManifest(): ScenarioManifest {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved) as ScenarioManifest;
-      if (parsed && parsed.id && Array.isArray(parsed.steps) && parsed.steps.length > 0) {
-        return parsed;
-      }
-    }
+    return resolveStoredManifest(saved, CATALOG_MANIFESTS, CHEM_04_MR_AL2SO43);
   } catch {
     // Ignore invalid storage
   }
@@ -92,6 +93,10 @@ export default function App() {
   const [isAligningAi, setIsAligningAi] = useState<boolean>(false);
   const [alignMessage, setAlignMessage] = useState<string | null>(null);
 
+  // Poster intro local upload state (non-persisted blob URL overrides manifest.posterUrl)
+  const [posterObjectUrl, setPosterObjectUrl] = useState<string | null>(null);
+  const [posterFileName, setPosterFileName] = useState<string | null>(null);
+
   // Director prefill state when jumping from Script Library
   const [directorSeed, setDirectorSeed] = useState<{
     expression: string;
@@ -108,10 +113,50 @@ export default function App() {
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastTickRef = useRef<number>(0);
+  const currentTimeRef = useRef<number>(0);
+  const isMutedRef = useRef<boolean>(isMuted);
+  const isPrimingAudioRef = useRef<boolean>(false);
+  const audioStartTriggeredRef = useRef<boolean>(false);
 
   // Active subject theme & compiled timeline
   const activeTheme = useMemo(() => getSubjectTheme(manifest), [manifest]);
   const timeline = useMemo(() => compileManifest(manifest), [manifest]);
+
+  const effectivePosterUrl = posterObjectUrl ?? manifest.posterUrl ?? undefined;
+  const posterDurationSec = useMemo(
+    () =>
+      getPosterIntroDuration({
+        posterUrl: effectivePosterUrl,
+        posterDurationSec: manifest.posterDurationSec,
+      }),
+    [effectivePosterUrl, manifest.posterDurationSec]
+  );
+  const totalDuration = timeline.duration + posterDurationSec;
+
+  const exportTimeline = useMemo<CompiledTimeline>(() => {
+    if (!posterObjectUrl) return timeline;
+    return {
+      ...timeline,
+      manifest: {
+        ...timeline.manifest,
+        posterUrl: posterObjectUrl,
+      },
+    };
+  }, [timeline, posterObjectUrl]);
+
+  useEffect(() => {
+    currentTimeRef.current = currentTime;
+  }, [currentTime]);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    return () => {
+      if (posterObjectUrl) URL.revokeObjectURL(posterObjectUrl);
+    };
+  }, [posterObjectUrl]);
 
   // Sync studio UI accent tokens with active subject theme
   useEffect(() => {
@@ -121,10 +166,13 @@ export default function App() {
     root.style.setProperty('--studio-secondary', activeTheme.uiSecondary);
   }, [activeTheme]);
 
-  // Persist manifest changes
+  // Persist manifest changes with catalog fingerprint for stale-cache detection
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(manifest));
+      localStorage.setItem(
+        STORAGE_KEY,
+        serializeStoredManifest(manifest, CATALOG_MANIFESTS)
+      );
     } catch {
       // Quota or private mode
     }
@@ -199,32 +247,49 @@ export default function App() {
 
   const handleSeek = useCallback(
     (timeSec: number) => {
-      const clamped = Math.max(0, Math.min(timeline.duration, timeSec));
+      const clamped = Math.max(0, Math.min(totalDuration, timeSec));
+      currentTimeRef.current = clamped;
       setCurrentTime(clamped);
+      const lessonTime = Math.max(0, clamped - posterDurationSec);
       if (audioElRef.current && effectiveAudioUrl) {
-        try {
-          audioElRef.current.currentTime = clamped;
-        } catch {
-          // Audio metadata may still be loading
+        if (clamped < posterDurationSec) {
+          audioStartTriggeredRef.current = false;
+          if (!audioElRef.current.paused && !isPrimingAudioRef.current) {
+            audioElRef.current.pause();
+          }
+          try {
+            audioElRef.current.currentTime = 0;
+          } catch {
+            // Audio metadata may still be loading
+          }
+        } else {
+          try {
+            audioElRef.current.currentTime = lessonTime;
+          } catch {
+            // Audio metadata may still be loading
+          }
         }
       }
-      const matched = timeline.manifest.steps.find(
-        (s) => clamped >= s.startTime && clamped < s.endTime
-      );
-      if (matched) {
-        setSelectedStepId(matched.id);
+      if (clamped >= posterDurationSec) {
+        const matched = timeline.manifest.steps.find(
+          (s) => lessonTime >= s.startTime && lessonTime < s.endTime
+        );
+        if (matched) {
+          setSelectedStepId(matched.id);
+        }
       }
     },
-    [timeline.duration, timeline.manifest.steps, effectiveAudioUrl]
+    [totalDuration, posterDurationSec, timeline.manifest.steps, effectiveAudioUrl]
   );
 
-  // Playback loop
+  // Playback loop (supports optional poster intro before audio starts at posterDurationSec)
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      audioStartTriggeredRef.current = false;
       if (audioElRef.current && !audioElRef.current.paused) {
         audioElRef.current.pause();
       }
@@ -232,39 +297,109 @@ export default function App() {
     }
 
     const audio = audioElRef.current;
-    if (audio && effectiveAudioUrl) {
-      audio.currentTime = currentTime >= timeline.duration - 0.05 ? 0 : currentTime;
-      audio.play().catch(() => {});
+    const startVideoTime =
+      currentTimeRef.current >= totalDuration - 0.05 ? 0 : currentTimeRef.current;
+    if (startVideoTime !== currentTimeRef.current) {
+      currentTimeRef.current = startVideoTime;
+      setCurrentTime(startVideoTime);
+    }
+
+    if (audio && effectiveAudioUrl && startVideoTime >= posterDurationSec) {
+      const audioTarget = Math.max(0, startVideoTime - posterDurationSec);
+      audio.muted = isMutedRef.current;
+      if (audio.paused) {
+        if (Math.abs(audio.currentTime - audioTarget) > 0.15) {
+          try {
+            audio.currentTime = audioTarget;
+          } catch {
+            // Audio metadata may still be loading
+          }
+        }
+        audioStartTriggeredRef.current = true;
+        audio.play().catch(() => {});
+      }
+    } else {
+      audioStartTriggeredRef.current = false;
     }
 
     lastTickRef.current = performance.now();
 
     const tick = (now: number) => {
-      const dt = (now - lastTickRef.current) / 1000;
+      const dt = Math.min(0.1, Math.max(0, (now - lastTickRef.current) / 1000));
       lastTickRef.current = now;
 
-      let nextTime = 0;
-      if (audio && effectiveAudioUrl && !audio.paused && !Number.isNaN(audio.currentTime)) {
-        nextTime = audio.currentTime;
-      } else {
-        setCurrentTime((prev) => {
-          const advanced = prev + Math.min(0.1, dt);
-          if (advanced >= timeline.duration) {
-            setIsPlaying(false);
-            return timeline.duration;
+      const cur = currentTimeRef.current;
+
+      if (cur < posterDurationSec) {
+        const next = cur + dt;
+        if (next >= posterDurationSec) {
+          currentTimeRef.current = next;
+          setCurrentTime(next);
+          if (audio && effectiveAudioUrl && !audioStartTriggeredRef.current) {
+            audioStartTriggeredRef.current = true;
+            isPrimingAudioRef.current = false;
+            audio.muted = isMutedRef.current;
+            try {
+              audio.currentTime = Math.max(0, next - posterDurationSec);
+            } catch {
+              // Ignore metadata not ready
+            }
+            audio.play().catch(() => {});
           }
-          return advanced;
-        });
+        } else {
+          currentTimeRef.current = next;
+          setCurrentTime(next);
+        }
         rafRef.current = requestAnimationFrame(tick);
         return;
       }
 
-      if (nextTime >= timeline.duration) {
-        setCurrentTime(timeline.duration);
+      if (
+        audio &&
+        effectiveAudioUrl &&
+        !audio.paused &&
+        !isPrimingAudioRef.current &&
+        !Number.isNaN(audio.currentTime)
+      ) {
+        const nextTime = posterDurationSec + audio.currentTime;
+        if (nextTime >= totalDuration) {
+          currentTimeRef.current = totalDuration;
+          setCurrentTime(totalDuration);
+          setIsPlaying(false);
+          return;
+        }
+        currentTimeRef.current = nextTime;
+        setCurrentTime(nextTime);
+        rafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (
+        audio &&
+        effectiveAudioUrl &&
+        audio.paused &&
+        !audioStartTriggeredRef.current &&
+        !audio.ended
+      ) {
+        audioStartTriggeredRef.current = true;
+        audio.muted = isMutedRef.current;
+        try {
+          audio.currentTime = Math.max(0, cur - posterDurationSec);
+        } catch {
+          // Ignore
+        }
+        audio.play().catch(() => {});
+      }
+
+      const advanced = cur + dt;
+      if (advanced >= totalDuration) {
+        currentTimeRef.current = totalDuration;
+        setCurrentTime(totalDuration);
         setIsPlaying(false);
         return;
       }
-      setCurrentTime(nextTime);
+      currentTimeRef.current = advanced;
+      setCurrentTime(advanced);
       rafRef.current = requestAnimationFrame(tick);
     };
 
@@ -272,8 +407,7 @@ export default function App() {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, effectiveAudioUrl, timeline.duration]);
+  }, [isPlaying, effectiveAudioUrl, totalDuration, posterDurationSec]);
 
   // Expose headless hooks for Playwright / FFmpeg rendering
   useEffect(() => {
@@ -285,6 +419,7 @@ export default function App() {
       setIsPlaying(false);
       setManifest(m);
       setSelectedStepId(m.steps[0]?.id ?? '');
+      currentTimeRef.current = 0;
       setCurrentTime(0);
     };
     return () => {
@@ -292,6 +427,58 @@ export default function App() {
       delete window.__MATHMOTION_LOAD__;
     };
   }, [handleSeek]);
+
+  const handleTogglePlay = useCallback(() => {
+    const nextPlaying = !isPlaying;
+    const targetTime = currentTimeRef.current >= totalDuration - 0.05 ? 0 : currentTimeRef.current;
+    if (currentTimeRef.current >= totalDuration - 0.05) {
+      handleSeek(0);
+    }
+    if (nextPlaying && audioElRef.current && effectiveAudioUrl) {
+      const audio = audioElRef.current;
+      if (targetTime >= posterDurationSec) {
+        const audioTarget = Math.max(0, targetTime - posterDurationSec);
+        audio.muted = isMutedRef.current;
+        if (Math.abs(audio.currentTime - audioTarget) > 0.15) {
+          try {
+            audio.currentTime = audioTarget;
+          } catch {
+            // Audio metadata may still be loading
+          }
+        }
+        audioStartTriggeredRef.current = true;
+        audio.play().catch(() => {});
+      } else {
+        // Unlock browser audio autoplay synchronously inside the user gesture so
+        // delayed audio start at t = posterDurationSec plays reliably with sound.
+        isPrimingAudioRef.current = true;
+        audio.muted = true;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (currentTimeRef.current < posterDurationSec) {
+              audio.pause();
+              try {
+                audio.currentTime = 0;
+              } catch {
+                // Ignore
+              }
+            }
+            audio.muted = isMutedRef.current;
+            isPrimingAudioRef.current = false;
+          }).catch(() => {
+            audio.muted = isMutedRef.current;
+            isPrimingAudioRef.current = false;
+          });
+        } else {
+          audio.pause();
+          audio.muted = isMutedRef.current;
+          isPrimingAudioRef.current = false;
+        }
+      }
+    }
+    setIsPlaying(nextPlaying);
+  }, [isPlaying, totalDuration, posterDurationSec, effectiveAudioUrl, handleSeek]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -302,7 +489,7 @@ export default function App() {
 
       if (e.code === 'Space') {
         e.preventDefault();
-        setIsPlaying((p) => !p);
+        handleTogglePlay();
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
         handleSeek(currentTime - 0.5);
@@ -313,14 +500,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isExportOpen, currentTime, handleSeek]);
-
-  const handleTogglePlay = () => {
-    if (currentTime >= timeline.duration - 0.05) {
-      handleSeek(0);
-    }
-    setIsPlaying((p) => !p);
-  };
+  }, [activeTab, isExportOpen, currentTime, handleSeek, handleTogglePlay]);
 
   const handleSelectPreset = (id: string) => {
     const found = SCRIPT_LIBRARY.find((item) => item.manifest.id === id);
@@ -329,10 +509,13 @@ export default function App() {
     setAudioObjectUrl(null);
     setAudioFileName(null);
     setUploadedAudioBlob(null);
+    setPosterObjectUrl(null);
+    setPosterFileName(null);
     setAlignMessage(null);
     setShowReferenceCompare(false);
     setManifest(found.manifest);
     setSelectedStepId(found.manifest.steps[0]?.id ?? '');
+    currentTimeRef.current = 0;
     setCurrentTime(0);
   };
 
@@ -343,7 +526,7 @@ export default function App() {
       if (target) {
         setIsPlaying(false);
         const offset = Math.min(0.65, (target.endTime - target.startTime) * 0.45);
-        handleSeek(target.startTime + offset);
+        handleSeek(posterDurationSec + target.startTime + offset);
       }
     }
   };
@@ -417,8 +600,48 @@ export default function App() {
     setAudioObjectUrl(url);
     setAudioFileName(file.name);
     setUploadedAudioBlob(file);
+    currentTimeRef.current = 0;
     setCurrentTime(0);
     setAlignMessage(`Дорожка «${file.name}» загружена. Нажмите «Выровнять VAD» или «ИИ-таймкоды».`);
+  };
+
+  const handleUploadPoster = (file: File) => {
+    const url = URL.createObjectURL(file);
+    setIsPlaying(false);
+    setPosterObjectUrl(url);
+    setPosterFileName(file.name);
+    setManifest((prev) => ({
+      ...prev,
+      posterDurationSec:
+        prev.posterDurationSec && prev.posterDurationSec > 0
+          ? prev.posterDurationSec
+          : DEFAULT_POSTER_DURATION_SEC,
+    }));
+    currentTimeRef.current = 0;
+    setCurrentTime(0);
+  };
+
+  const handleChangePosterDuration = (sec: number) => {
+    setIsPlaying(false);
+    const nextSec = Math.max(0, Math.min(5, sec));
+    setManifest((prev) => ({ ...prev, posterDurationSec: nextSec }));
+    if (nextSec === 0 && currentTimeRef.current < posterDurationSec) {
+      currentTimeRef.current = 0;
+      setCurrentTime(0);
+    }
+  };
+
+  const handleRemovePoster = () => {
+    setIsPlaying(false);
+    setPosterObjectUrl(null);
+    setPosterFileName(null);
+    setManifest((prev) => ({
+      ...prev,
+      posterUrl: undefined,
+      posterDurationSec: 0,
+    }));
+    currentTimeRef.current = 0;
+    setCurrentTime(0);
   };
 
   const handleRunVadAlign = () => {
@@ -544,7 +767,12 @@ export default function App() {
       className="h-screen w-screen flex flex-col bg-[#0B0C10] text-[#E6E8EE] overflow-hidden"
     >
       {effectiveAudioUrl && (
-        <audio ref={audioElRef} src={effectiveAudioUrl} preload="auto" />
+        <audio
+          ref={audioElRef}
+          src={effectiveAudioUrl}
+          muted={isMuted}
+          preload="auto"
+        />
       )}
 
       {/* Top Bar Contract: Strict 3 zones, gap-8, single-line controls */}
@@ -607,7 +835,10 @@ export default function App() {
               theme={activeTheme}
               library={SCRIPT_LIBRARY}
               currentTime={currentTime}
-              duration={timeline.duration}
+              duration={totalDuration}
+              posterUrl={effectivePosterUrl}
+              posterDurationSec={posterDurationSec}
+              posterFileName={posterFileName}
               selectedStepId={selectedStep?.id ?? ''}
               waveformPeaks={waveformPeaks}
               hasRealAudio={Boolean(realWaveformPeaks)}
@@ -619,6 +850,9 @@ export default function App() {
               onSeek={handleSeek}
               onMoveBoundary={handleMoveBoundary}
               onUploadAudio={handleUploadAudio}
+              onUploadPoster={handleUploadPoster}
+              onChangePosterDuration={handleChangePosterDuration}
+              onRemovePoster={handleRemovePoster}
               onRunVadAlign={handleRunVadAlign}
               onRunAiAlign={handleRunAiAlign}
               onExportTimestamps={handleExportTimestamps}
@@ -629,6 +863,9 @@ export default function App() {
               timeline={timeline}
               theme={activeTheme}
               currentTime={currentTime}
+              totalDuration={totalDuration}
+              posterUrl={effectivePosterUrl}
+              posterDurationSec={posterDurationSec}
               isPlaying={isPlaying}
               isMuted={isMuted}
               showReferenceCompare={showReferenceCompare}
@@ -688,7 +925,7 @@ export default function App() {
 
       <ExportModal
         isOpen={isExportOpen}
-        timeline={timeline}
+        timeline={exportTimeline}
         onClose={() => setIsExportOpen(false)}
       />
     </div>

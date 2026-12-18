@@ -18,7 +18,8 @@
     "10-vlozhennye-skobki",
     "11-umnozhenie-mnogochlenov",
     "12-vzaimnoe-unichtozhenie-slagaemyh",
-    "13-tema-celikom-4-pravila"
+    "13-tema-celikom-4-pravila",
+    "14-kvadrat-raznosti-lovushka"
   ],
   "lessons": {
     "chem-04-mr-al2so43": {
@@ -172,6 +173,14 @@
       "stepCount": 9,
       "timelineSha256": "9d1a99a20ff9d6cce26697895ae9cbaea7b3e9ae8ee58052a07665f71320f234",
       "framesSha256": "af6cd71f31665e4ba039eda3f49d71b84d577f172f57ed5deb620bc29f8f4278"
+    },
+    "14-kvadrat-raznosti-lovushka": {
+      "code": "14",
+      "subject": "algebra",
+      "duration": 264.99,
+      "stepCount": 18,
+      "timelineSha256": "c12fc0d5a29cec52e4fcb6042fac6a0d8ee174e758ac7b854fc5a02c4e3eef9f",
+      "framesSha256": "aa736b17e472797f59f09781955784b6072bb98c14d39ae9a554fbd09a9e5dfa"
     }
   }
 }

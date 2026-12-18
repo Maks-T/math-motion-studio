@@ -1,0 +1,24 @@
+{
+  "code": "14",
+  "title": "Квадрат разности со скрытым минусом",
+  "topic": "Модуль 2 · Формулы сокращённого умножения",
+  "expression": "(x - b + 1)² + 2(b - x - 1)(x + b + 1) + (x + b + 1)²",
+  "hook": "Зачем здесь x = −4,019? Не подставляй сразу — x вообще исчезнет!",
+  "tags": [
+    "алгебра",
+    "фсу",
+    "квадратразности",
+    "7класс",
+    "огэ"
+  ],
+  "themeId": "neon-lime",
+  "status": "voiced",
+  "audio": "lessons/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/14-kvadrat-raznosti-lovushka.voice.wav",
+  "video": null,
+  "poster": "lessons/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/14-kvadrat-raznosti-lovushka.poster.jpg",
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}
