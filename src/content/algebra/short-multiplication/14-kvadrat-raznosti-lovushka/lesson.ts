@@ -280,7 +280,7 @@ const rawManifest: ScenarioManifest = {
     {
       id: 'f4',
       startTime: 42.52,
-      endTime: 54.95,
+      endTime: 54.75,
       triggerWord: 'главная ошибка сразу подставлять',
       headlineWhite: 'ЧАСТАЯ',
       headlineAccent: 'ОШИБКА',
@@ -306,7 +306,7 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'f5',
-      startTime: 54.95,
+      startTime: 54.75,
       endTime: 76.34,
       triggerWord: 'вместо этого сравним две похожие',
       headlineWhite: 'СРАВНИМ',
