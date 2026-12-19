@@ -11,4 +11,5 @@ export const ALGEBRA_MODULES: ModuleDef[] = [
     order: 5,
     textbookRef: 'Модуль 2',
   },
+  { id: 'numbers-powers', title: 'Числа и степени', order: 6 },
 ];

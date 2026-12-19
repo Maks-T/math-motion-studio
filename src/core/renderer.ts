@@ -17,6 +17,9 @@ const FONT_DISPLAY = 'Montserrat, "Plus Jakarta Sans", sans-serif';
 const FONT_BODY = '"Plus Jakarta Sans", Montserrat, sans-serif';
 
 const SUPERSCRIPT_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  'ⁿ': 'n',
   '²': '2',
   '³': '3',
   '⁴': '4',
