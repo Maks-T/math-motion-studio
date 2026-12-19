@@ -17,7 +17,7 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
 
   const isLetter = (ch: string) => /[a-zA-Zа-яА-ЯёЁ]/.test(ch);
   const isDigit = (ch: string) => /[0-9]/.test(ch);
-  const isSuperscript = (ch: string) => /[²³⁴⁵⁶⁷⁸⁹]/.test(ch);
+  const isSuperscript = (ch: string) => /[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]/.test(ch);
 
   while (i < normalized.length) {
     const ch = normalized[i];
@@ -88,7 +88,7 @@ export function tokenizeExpression(rawExpr: string): BaseToken[] {
 
       if (
         ch === '-' &&
-        (!prevToken || prevToken.text === '(' || prevToken.type === 'sign') &&
+        (!prevToken || prevToken.text === '(' || prevToken.text === ',' || prevToken.type === 'sign') &&
         (isDigit(nextCh) || isLetter(nextCh))
       ) {
         let end = nextIdx;

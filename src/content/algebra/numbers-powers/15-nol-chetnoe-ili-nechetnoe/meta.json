@@ -1,0 +1,23 @@
+{
+  "code": "15",
+  "title": "Ноль — чётное или нечётное?",
+  "topic": "Числа и степени",
+  "expression": "0 = ?",
+  "hook": "Ноль — чётное или нечётное? Даже взрослые отвечают неправильно!",
+  "tags": [
+    "алгебра",
+    "ноль",
+    "чётныечисла",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

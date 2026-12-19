@@ -1,0 +1,23 @@
+{
+  "code": "16",
+  "title": "Почему число в нулевой степени равно 1",
+  "topic": "Числа и степени",
+  "expression": "5⁰ = 1",
+  "hook": "Почему любое число в нулевой степени — это единица, а не ноль?",
+  "tags": [
+    "алгебра",
+    "степень",
+    "нулеваястепень",
+    "7класс"
+  ],
+  "themeId": "neon-lime",
+  "status": "draft",
+  "audio": null,
+  "video": null,
+  "poster": null,
+  "publish": {
+    "tiktokUrl": null,
+    "publishedAt": null,
+    "caption": null
+  }
+}

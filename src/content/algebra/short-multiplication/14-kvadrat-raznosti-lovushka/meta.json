@@ -12,9 +12,9 @@
     "огэ"
   ],
   "themeId": "neon-lime",
-  "status": "voiced",
+  "status": "rendered",
   "audio": "lessons/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/14-kvadrat-raznosti-lovushka.voice.wav",
-  "video": null,
+  "video": "lessons/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/14-kvadrat-raznosti-lovushka.video.mp4",
   "poster": "lessons/algebra/short-multiplication/14-kvadrat-raznosti-lovushka/14-kvadrat-raznosti-lovushka.poster.jpg",
   "publish": {
     "tiktokUrl": null,

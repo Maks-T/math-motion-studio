@@ -178,10 +178,10 @@ test('All chemistry presets evaluate smoothly across their full duration', () =>
   }
 });
 
-test('Script library exposes 6 chemistry items and 14 algebra items with subject tags', () => {
+test('Script library exposes 6 chemistry items and 16 algebra items with subject tags', () => {
   assert.equal(CHEMISTRY_LIBRARY.length, 6);
-  assert.equal(ALGEBRA_LIBRARY.length, 14);
-  assert.equal(SCRIPT_LIBRARY.length, 20);
+  assert.equal(ALGEBRA_LIBRARY.length, 16);
+  assert.equal(SCRIPT_LIBRARY.length, 22);
   assert.equal(SCRIPT_LIBRARY[0].subject, 'chemistry');
   assert.ok(CHEMISTRY_LIBRARY.every((item) => item.subject === 'chemistry'));
   assert.ok(ALGEBRA_LIBRARY.every((item) => item.subject === 'algebra'));
