@@ -19,7 +19,9 @@
     "11-umnozhenie-mnogochlenov",
     "12-vzaimnoe-unichtozhenie-slagaemyh",
     "13-tema-celikom-4-pravila",
-    "14-kvadrat-raznosti-lovushka"
+    "14-kvadrat-raznosti-lovushka",
+    "15-nol-chetnoe-ili-nechetnoe",
+    "16-nulevaya-stepen-ravna-odnomu"
   ],
   "lessons": {
     "chem-04-mr-al2so43": {
@@ -181,6 +183,22 @@
       "stepCount": 18,
       "timelineSha256": "04a95beac92c2dc7f27dcfa479d99f4e0a6f0731bc9ba5f20bea01af0eeeb7d6",
       "framesSha256": "94ef386d6e4caddcbc62ea37842731f8907e8b6786682e4624d5c739d89209b3"
+    },
+    "15-nol-chetnoe-ili-nechetnoe": {
+      "code": "15",
+      "subject": "algebra",
+      "duration": 99.5,
+      "stepCount": 9,
+      "timelineSha256": "632edbed26e8a9c02e5ff723ca6f322a035c8297c7f977b8d95eeddce4042cf4",
+      "framesSha256": "adacc028e57061b395c61a4a1003706d5827b7900712972a91d2ef4ca92e7cc5"
+    },
+    "16-nulevaya-stepen-ravna-odnomu": {
+      "code": "16",
+      "subject": "algebra",
+      "duration": 105.21,
+      "stepCount": 9,
+      "timelineSha256": "7c3db5b56983c15f296e139c1e057832a2a90ad19d23f8d6a44c5e63ff380fde",
+      "framesSha256": "45910fc48fb4c105bda24798b75998cbc7a93307a4d2abb5a61afca73c7e8cbc"
     }
   }
 }
