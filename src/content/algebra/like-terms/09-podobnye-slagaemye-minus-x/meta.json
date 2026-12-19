@@ -10,9 +10,9 @@
     "7класс"
   ],
   "themeId": "neon-lime",
-  "status": "draft",
-  "audio": null,
-  "video": null,
+  "status": "rendered",
+  "audio": "lessons/algebra/like-terms/09-podobnye-slagaemye-minus-x/09-podobnye-slagaemye-minus-x.voice.wav",
+  "video": "lessons/algebra/like-terms/09-podobnye-slagaemye-minus-x/09-podobnye-slagaemye-minus-x.video.mp4",
   "poster": null,
   "publish": {
     "tiktokUrl": null,

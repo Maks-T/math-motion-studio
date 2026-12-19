@@ -33,8 +33,8 @@ const rawManifest: ScenarioManifest = {
   steps: [
     {
       id: 'nx1',
-      startTime: 0.0,
-      endTime: 5.44,
+      startTime: 0.00,
+      endTime: 5.60,
       triggerWord: 'икс минус два икс',
       headlineWhite: 'ЛЕГКО',
       headlineAccent: 'ПОТЕРЯТЬ МИНУС',
@@ -47,8 +47,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx2',
-      startTime: 5.44,
-      endTime: 12.29,
+      startTime: 5.60,
+      endTime: 11.50,
       triggerWord: 'посмотри на первый икс',
       headlineWhite: 'СКРЫТАЯ',
       headlineAccent: 'ЕДИНИЦА',
@@ -66,8 +66,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx3',
-      startTime: 12.29,
-      endTime: 18.09,
+      startTime: 11.50,
+      endTime: 16.45,
       triggerWord: 'теперь видно сколько иксов',
       headlineWhite: 'СКОЛЬКО',
       headlineAccent: 'ИКСОВ?',
@@ -85,8 +85,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx4',
-      startTime: 18.09,
-      endTime: 20.82,
+      startTime: 16.45,
+      endTime: 18.95,
       triggerWord: 'один минус два минус',
       headlineWhite: 'ОДИН',
       headlineAccent: 'МИНУС ДВА',
@@ -102,8 +102,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx5',
-      startTime: 20.82,
-      endTime: 29.55,
+      startTime: 18.95,
+      endTime: 25.50,
       triggerWord: 'умножаем минус один на',
       headlineWhite: 'ЕДИНИЦУ',
       headlineAccent: 'УБИРАЕМ',
@@ -121,8 +121,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx6',
-      startTime: 29.55,
-      endTime: 31.34,
+      startTime: 25.50,
+      endTime: 27.80,
       triggerWord: 'ответ минус икс',
       headlineWhite: 'ИТОГОВЫЙ',
       headlineAccent: 'ОТВЕТ',
@@ -137,8 +137,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx7',
-      startTime: 31.34,
-      endTime: 34.28,
+      startTime: 27.80,
+      endTime: 30.85,
       triggerWord: 'для проверки подставим вместо',
       headlineWhite: 'ПРОВЕРКА',
       headlineAccent: 'X = 3',
@@ -153,8 +153,8 @@ const rawManifest: ScenarioManifest = {
     },
     {
       id: 'nx8',
-      startTime: 34.28,
-      endTime: 37.61,
+      startTime: 30.85,
+      endTime: 33.60,
       triggerWord: 'три минус шесть минус',
       headlineWhite: 'ВСЁ',
       headlineAccent: 'СХОДИТСЯ',
@@ -183,7 +183,7 @@ export const lesson: LessonDefinition = {
   order: 9,
   code: meta.code,
   fileName: '09-podobnye-slagaemye-minus-x.txt',
-  durationSec: 37.6,
+  durationSec: 33.60,
   meta,
   manifest: PRESET_09_NEGATIVE_X,
 };
